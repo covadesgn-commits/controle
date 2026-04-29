@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -38,7 +39,7 @@ class PmeSignalementsScreen extends ConsumerWidget {
                         'citoyen': 'Citoyen #${report.id.substring(0, 4)}',
                         'location': 'Localisation: ${report.location.latitude.toStringAsFixed(4)}, ${report.location.longitude.toStringAsFixed(4)}',
                         'status': report.status,
-                        'time': 'Aujourd\'hui',
+                        'time': DateFormat('dd MMM HH:mm', 'fr_FR').format(report.createdAt),
                       };
                       return _buildReportCard(context, reportMap);
                     },

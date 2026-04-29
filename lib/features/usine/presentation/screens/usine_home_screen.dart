@@ -125,7 +125,7 @@ class UsineHomeScreen extends ConsumerWidget {
                   _buildStatCard(
                     context,
                     'Chiffre d\'affaires',
-                    '0 GNF',
+                    '${stats['total_revenue'] ?? 0} GNF',
                     Icons.account_balance_wallet_outlined,
                   ),
                 ],
