@@ -16,7 +16,7 @@ Future<void> main() async {
     await dotenv.load(fileName: ".env");
     await initializeDateFormatting('fr_FR', null);
     await SupabaseService.initialize();
-  } catch (e) {
+  } catch (e) { 
     debugPrint('Initialization error: $e');
   }
 

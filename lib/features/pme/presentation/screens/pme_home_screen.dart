@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
+import '../../domain/models/pme_models.dart';
 import '../providers/pme_providers.dart';
 
 class PmeHomeScreen extends ConsumerStatefulWidget {
@@ -19,6 +20,7 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
   Widget build(BuildContext context) {
     final reportsAsync = ref.watch(wasteReportsProvider);
     final profileAsync = ref.watch(pmeProfileProvider);
+    final statsAsync = ref.watch(pmeStatsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
@@ -33,7 +35,7 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 10),
-                    _buildBalanceCard(profileAsync),
+                    _buildBalanceCard(statsAsync),
                     const SizedBox(height: 32),
                     const Text(
                       'Vue d\'ensemble',
@@ -44,7 +46,7 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _buildStatsGrid(reportsAsync),
+                    _buildStatsGrid(statsAsync),
                     const SizedBox(height: 32),
                     const Text(
                       'Activités récentes',
@@ -55,7 +57,7 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _buildRecentActivities(),
+                    _buildRecentActivities(reportsAsync),
                     const SizedBox(height: 32),
                   ],
                 ),
@@ -113,79 +115,93 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
     );
   }
 
-  Widget _buildBalanceCard(AsyncValue<dynamic> profileAsync) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
+  Widget _buildBalanceCard(AsyncValue<PmeStats> statsAsync) {
+    return statsAsync.when(
+      data: (stats) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.3),
+              blurRadius: 15,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.account_balance_wallet,
+                      color: Colors.white, size: 24),
                 ),
-                child: const Icon(Icons.account_balance_wallet, color: Colors.white, size: 24),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Solde attendu',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 14,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Solde attendu',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          fontSize: 14,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _isBalanceVisible ? '2.450.000 GNF' : '•••••• GNF',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
+                      const SizedBox(height: 4),
+                      Text(
+                        _isBalanceVisible
+                            ? '${stats.totalBalance.toStringAsFixed(0)} GNF'
+                            : '•••••• GNF',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              IconButton(
-                onPressed: () => setState(() => _isBalanceVisible = !_isBalanceVisible),
-                icon: Icon(
-                  _isBalanceVisible ? Icons.visibility_off : Icons.visibility,
-                  color: Colors.white.withValues(alpha: 0.8),
+                IconButton(
+                  onPressed: () =>
+                      setState(() => _isBalanceVisible = !_isBalanceVisible),
+                  icon: Icon(
+                    _isBalanceVisible ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          const Divider(color: Colors.white24, height: 1),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildBalanceSubItem('Ce mois', _isBalanceVisible ? '120.000' : '••••', Colors.white),
-              _buildBalanceSubItem('Abonnés', '8', Colors.white),
-              _buildBalanceSubItem('Collectes', '82', Colors.white),
-            ],
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 24),
+            const Divider(color: Colors.white24, height: 1),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _buildBalanceSubItem(
+                    'Ce mois',
+                    _isBalanceVisible
+                        ? stats.monthlyRevenue.toStringAsFixed(0)
+                        : '••••',
+                    Colors.white),
+                _buildBalanceSubItem('Abonnés', '${stats.activeClients}', Colors.white),
+                _buildBalanceSubItem(
+                    'Collectes', '${stats.totalCollections}', Colors.white),
+              ],
+            ),
+          ],
+        ),
       ),
+      loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+      error: (err, stack) => Center(child: Text('Erreur: $err', style: const TextStyle(color: Colors.white))),
     );
   }
 
@@ -214,9 +230,9 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
     );
   }
 
-  Widget _buildStatsGrid(AsyncValue<List<dynamic>> reportsAsync) {
-    return reportsAsync.when(
-      data: (reports) {
+  Widget _buildStatsGrid(AsyncValue<PmeStats> statsAsync) {
+    return statsAsync.when(
+      data: (stats) {
         return GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -227,13 +243,13 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
           children: [
             _buildSmallStatCard(
               'Clients',
-              '8',
+              '${stats.activeClients}',
               Icons.people_alt_rounded,
               Colors.blue,
             ),
             _buildSmallStatCard(
               'Collectes',
-              '82',
+              '${stats.totalCollections}',
               Icons.local_shipping_rounded,
               Colors.green,
             ),
@@ -282,30 +298,61 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
     );
   }
 
-  Widget _buildRecentActivities() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.getSurfaceColor(context),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+  Widget _buildRecentActivities(AsyncValue<List<WasteReport>> reportsAsync) {
+    return reportsAsync.when(
+      data: (reports) {
+        if (reports.isEmpty) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.getSurfaceColor(context),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.getBorderColor(context)),
+            ),
+            child: Center(
+              child: Text(
+                'Aucune activité récente',
+                style: TextStyle(color: AppColors.getTextSecondaryColor(context)),
+              ),
+            ),
+          );
+        }
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.getSurfaceColor(context),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _buildActivityItem(context, 'Nouveau signalement à Kaloum', 'Il y a 5 min', true),
-          _divider(context),
-          _buildActivityItem(context, 'Collecte terminée - Rue 123', 'Il y a 15 min', false),
-          _divider(context),
-          _buildActivityItem(context, 'Client abonné - Camayenne', 'Il y a 1 heure', false),
-        ],
-      ),
+          child: Column(
+            children: reports.take(5).map((report) {
+              final isLast = reports.indexOf(report) == (reports.length > 5 ? 4 : reports.length - 1);
+              return Column(
+                children: [
+                  _buildActivityItem(
+                    context,
+                    'Signalement: ${report.category}',
+                    'Statut: ${report.status}',
+                    report.status == 'reçu',
+                  ),
+                  if (!isLast) _divider(context),
+                ],
+              );
+            }).toList(),
+          ),
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, stack) => Text('Erreur activités: $err'),
     );
   }
 
