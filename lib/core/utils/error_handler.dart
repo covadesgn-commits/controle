@@ -71,6 +71,6 @@ class ErrorHandler {
       return 'Ce numéro de téléphone est déjà utilisé.';
     }
 
-    return 'Erreur de base de données : ${e.message}';
+    return 'Impossible de charger les informations. Veuillez vérifier votre connexion ou réessayer plus tard.';
   }
 }

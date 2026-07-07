@@ -31,7 +31,9 @@ class FactoryProduct {
       stock: json['stock'] as int,
       category: json['category'] as String,
       imageUrl: (json['images'] as List?)?.isNotEmpty == true ? (json['images'] as List).first : null,
-      createdat: json['createdat'] != null ? DateTime.parse(json['createdat']) : null,
+      createdat: json['createdat'] != null
+          ? DateTime.tryParse(json['createdat'] as String)
+          : null,
     );
   }
 
@@ -43,6 +45,10 @@ class FactoryProduct {
       'price': price,
       'stock': stock,
       'category': category,
+      'images': imageUrl != null ? [imageUrl] : [],
+      'ispublished': true,
+      'isavailable': stock > 0,
+      'currency': 'GNF',
     };
   }
 }

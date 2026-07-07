@@ -35,7 +35,7 @@ class ZttFactoriesScreen extends ConsumerWidget {
               },
             ),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Erreur: \$err')),
+        error: (err, _) => Center(child: Text('Erreur: $err')),
       ),
     );
   }

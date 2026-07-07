@@ -1,39 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/models/app_notification.dart';
-
-final usineNotificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
-  // Simulating a delay for data fetching
-  await Future.delayed(const Duration(milliseconds: 500));
-  return [
-    AppNotification(
-      id: '1',
-      userId: 'usine',
-      title: 'Besoin de production urgent',
-      message: 'Une commande de 500 briques recyclées a été reçue. Veuillez valider la disponibilité.',
-      type: 'signalement',
-      isRead: false,
-      createdAt: DateTime.now().subtract(const Duration(minutes: 45)),
-    ),
-    AppNotification(
-      id: '2',
-      userId: 'usine',
-      title: 'Matières disponibles',
-      message: 'Une nouvelle cargaison de Plastique PET (150kg) est disponible à la ZTT de Kaloum.',
-      type: 'prestation',
-      isRead: true,
-      createdAt: DateTime.now().subtract(const Duration(hours: 3)),
-    ),
-  ];
-});
+import '../../../../core/providers/notifications_provider.dart';
 
 class UsineNotificationsScreen extends ConsumerWidget {
   const UsineNotificationsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notificationsAsync = ref.watch(usineNotificationsProvider);
+    final notificationsAsync = ref.watch(userNotificationsProvider);
 
     return Scaffold(
       backgroundColor: Colors.white,

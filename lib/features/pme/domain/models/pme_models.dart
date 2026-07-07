@@ -135,16 +135,60 @@ class PmeClient {
 // ─── PME Revenue Stats ───────────────────────────────────────────────────────
 class PmeStats {
   final int activeClients;
+  final int newSubscribersThisMonth;
+  final int expiredSubscriptions;
+  final double dailyRevenue;
   final double monthlyRevenue;
+  final double totalRevenue;
   final int totalCollections;
   final double totalBalance;
 
   const PmeStats({
     required this.activeClients,
+    required this.newSubscribersThisMonth,
+    required this.expiredSubscriptions,
+    required this.dailyRevenue,
     required this.monthlyRevenue,
+    required this.totalRevenue,
     required this.totalCollections,
     required this.totalBalance,
   });
+}
+
+// ─── PME Payment History Item ────────────────────────────────────────────────
+class PmePaymentHistoryItem {
+  final String id;
+  final String? citoyenName;
+  final double montant;
+  final String statut;
+  final DateTime? createdAt;
+  final String? reference;
+
+  PmePaymentHistoryItem({
+    required this.id,
+    this.citoyenName,
+    required this.montant,
+    required this.statut,
+    this.createdAt,
+    this.reference,
+  });
+
+  factory PmePaymentHistoryItem.fromJson(Map<String, dynamic> json) {
+    String? citoyenName;
+    final users = json['users'];
+    if (users is Map) citoyenName = users['name'] as String?;
+
+    return PmePaymentHistoryItem(
+      id: json['id'] as String,
+      citoyenName: citoyenName,
+      montant: (json['montant'] as num?)?.toDouble() ?? 0,
+      statut: json['statut'] as String? ?? 'pending',
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String)
+          : null,
+      reference: json['reference'] as String?,
+    );
+  }
 }
 
 // ─── Waste Report ────────────────────────────────────────────────────────────
@@ -200,7 +244,9 @@ class WasteReport {
       quartier: json['location_quartier'],
       status: json['status'] ?? 'reçu',
       priority: json['priority'] ?? 'moyenne',
-      createdAt: DateTime.parse(json['createdat']),
+      createdAt: json['createdat'] != null
+          ? DateTime.tryParse(json['createdat'] as String) ?? DateTime.now()
+          : DateTime.now(),
     );
   }
 }
@@ -230,7 +276,9 @@ class PmeNotification {
       message: json['message'] ?? '',
       isRead: json['isread'] ?? false,
       type: json['type'] ?? 'info',
-      createdAt: DateTime.parse(json['createdat']),
+      createdAt: json['createdat'] != null
+          ? DateTime.tryParse(json['createdat'] as String) ?? DateTime.now()
+          : DateTime.now(),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/profile_selection_screen.dart';
+import '../../features/auth/presentation/screens/quick_actions_page.dart';
 import '../../features/auth/presentation/screens/success_screen.dart';
 
 // Citoyen Screens
@@ -19,6 +20,7 @@ import '../../features/citoyen/presentation/screens/citoyen_profil_screen.dart';
 import '../../features/citoyen/presentation/screens/citoyen_notifications_screen.dart';
 import '../../features/citoyen/presentation/screens/pme_subscription_screen.dart';
 import '../../features/citoyen/presentation/screens/report_waste_screen.dart';
+import '../../features/abonnements/presentation/screens/subscription_summary_screen.dart';
 
 // Mairie Screens
 import '../../features/mairie/presentation/screens/mairie_dashboard_screen.dart';
@@ -27,6 +29,7 @@ import '../../features/mairie/presentation/screens/mairie_map_screen.dart';
 import '../../features/mairie/presentation/screens/mairie_stats_screen.dart';
 import '../../features/mairie/presentation/screens/mairie_profil_screen.dart';
 import '../../features/mairie/presentation/screens/mairie_shell_screen.dart';
+import '../../features/mairie/presentation/screens/mairie_pmes_screen.dart';
 
 // Usine Screens
 import '../../features/usine/presentation/screens/usine_shell_screen.dart';
@@ -79,9 +82,16 @@ final goRouter = GoRouter(
     final isGoingToRegister = state.matchedLocation.startsWith('/register');
     final isGoingToSplash = state.matchedLocation == '/splash';
     final isGoingToProfile = state.matchedLocation == '/profile_selection';
+    final isGoingToQuickActions = state.matchedLocation == '/quick_actions';
     final isGoingToSuccess = state.matchedLocation == '/success';
 
-    if (!isLoggedIn && !isGoingToLogin && !isGoingToRegister && !isGoingToSplash && !isGoingToProfile && !isGoingToSuccess) {
+    if (!isLoggedIn &&
+        !isGoingToLogin &&
+        !isGoingToRegister &&
+        !isGoingToSplash &&
+        !isGoingToProfile &&
+        !isGoingToQuickActions &&
+        !isGoingToSuccess) {
       return '/splash';
     }
     
@@ -330,6 +340,10 @@ final goRouter = GoRouter(
       builder: (context, state) => const ProfileSelectionScreen(),
     ),
     GoRoute(
+      path: '/quick_actions',
+      builder: (context, state) => const QuickActionsPage(),
+    ),
+    GoRoute(
       path: '/login',
       builder: (context, state) => const LoginScreen(),
     ),
@@ -346,6 +360,16 @@ final goRouter = GoRouter(
       path: '/subscription',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const PmeSubscriptionScreen(),
+      routes: [
+        GoRoute(
+          path: 'summary',
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (context, state) {
+            final pme = state.extra as Map<String, dynamic>? ?? {};
+            return SubscriptionSummaryScreen(pme: pme);
+          },
+        ),
+      ],
     ),
     GoRoute(
       path: '/report_waste',
@@ -361,6 +385,11 @@ final goRouter = GoRouter(
       path: '/mairie/notifications',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const MairieNotificationsScreen(),
+    ),
+    GoRoute(
+      path: '/mairie/pmes',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const MairiePmesScreen(),
     ),
     GoRoute(
       path: '/usine/matiere_detail',

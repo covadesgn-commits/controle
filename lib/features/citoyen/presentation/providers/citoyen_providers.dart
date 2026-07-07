@@ -1,11 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/supabase_citoyen_repository.dart';
 
-final availablePMEsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final repository = ref.watch(citoyenRepositoryProvider);
-  return repository.getAvailablePMEs();
-});
-
 final recentReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getRecentReports();
@@ -36,7 +31,7 @@ final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
   for (var r in reports) {
     combined.add({
       'type': 'Signalement',
-      'description': 'Déchets \${r["category"]} signalé',
+      'description': 'Déchets ${r["category"]} signalé',
       'date': r['createdat'],
       'status': r['status'],
       'icon': 'delete_forever_outlined',
@@ -45,11 +40,23 @@ final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
 
   // Format Subscriptions
   for (var s in subs) {
+    String pmeName = 'PME';
+    final usersData = s['users'] ?? s['users!pme_id'] ?? s['users!abonnements_pme_id_fkey'];
+    if (usersData != null) {
+      if (usersData is Map) {
+        pmeName = usersData['name'] ?? 'PME';
+      } else if (usersData is List && usersData.isNotEmpty) {
+        final first = usersData[0];
+        if (first is Map) {
+          pmeName = first['name'] ?? 'PME';
+        }
+      }
+    }
     combined.add({
       'type': 'Abonnement',
-      'description': "Abonné à \${s['users']?['name'] ?? 'PME'}",
-      'date': s['createdat'],
-      'status': s['status'],
+      'description': "Abonné à $pmeName",
+      'date': s['created_at'] ?? s['createdat'],
+      'status': s['statut'] ?? s['status'],
       'icon': 'business_center_outlined',
     });
   }

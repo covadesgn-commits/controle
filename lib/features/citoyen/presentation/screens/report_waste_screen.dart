@@ -27,6 +27,8 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
   bool _useAI = false; // New: AI Toggle state (Désactivé)
   double _lat = 0.0;
   double _lng = 0.0;
+  String? _detectedCommune;
+  String? _detectedQuartier;
   
   final ImagePicker _picker = ImagePicker();
 
@@ -111,11 +113,28 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
 
     setState(() => _isLoadingLocation = true);
     try {
-      Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+
+      String detectedCommune = 'Ratoma';
+      if (position.latitude < 9.52) {
+        detectedCommune = 'Kaloum';
+      } else if (position.latitude < 9.54) {
+        detectedCommune = 'Dixinn';
+      } else if (position.latitude < 9.56) {
+        detectedCommune = 'Matam';
+      } else if (position.latitude < 9.59) {
+        detectedCommune = 'Ratoma';
+      } else {
+        detectedCommune = 'Matoto';
+      }
+
       setState(() {
         _lat = position.latitude;
         _lng = position.longitude;
-        _addressController.text = "${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)}";
+        _detectedCommune = detectedCommune;
+        _addressController.text = "${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)} ($detectedCommune)";
       });
     } catch (e) {
       // ignore: use_build_context_synchronously
@@ -142,6 +161,8 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
         priority: _priority,
         description: _descController.text,
         address: _addressController.text.isEmpty ? "Position détectée" : _addressController.text,
+        commune: _detectedCommune,
+        quartier: _detectedQuartier,
         lat: _lat,
         lng: _lng,
         imageFile: _selectedImage!,

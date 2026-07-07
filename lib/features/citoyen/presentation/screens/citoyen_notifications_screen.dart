@@ -1,48 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/providers/notifications_provider.dart';
 import '../../../../shared/models/app_notification.dart';
-
-// Provider temporaire pour simuler le backend
-final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
-  await Future.delayed(const Duration(milliseconds: 800));
-  return [
-    AppNotification(
-      id: '1',
-      userId: 'user1',
-      title: 'Abonnement PME',
-      message: 'Votre demande d\'abonnement a été acceptée par EcoClean. Ils s\'occuperont désormais de vos déchets.',
-      type: 'abonnement',
-      isRead: false,
-      createdAt: DateTime.now().subtract(const Duration(minutes: 30)),
-    ),
-    AppNotification(
-      id: '2',
-      userId: 'user1',
-      title: 'Signalement',
-      message: 'Le déchet plastique signalé a été collecté avec succès. Merci pour votre signalement !',
-      type: 'signalement',
-      isRead: true,
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-    ),
-    AppNotification(
-      id: '3',
-      userId: 'user1',
-      title: 'Bienvenue',
-      message: 'Bienvenue sur CoVaDeS ! Complétez votre profil pour profiter de toutes nos fonctionnalités.',
-      type: 'system',
-      isRead: true,
-      createdAt: DateTime.now().subtract(const Duration(days: 2)),
-    ),
-  ];
-});
 
 class CitoyenNotificationsScreen extends ConsumerWidget {
   const CitoyenNotificationsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notificationsAsync = ref.watch(notificationsProvider);
+    final notificationsAsync = ref.watch(userNotificationsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),

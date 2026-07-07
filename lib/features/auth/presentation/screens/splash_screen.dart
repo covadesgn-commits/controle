@@ -18,13 +18,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   void initState() {
     super.initState();
     _controller = AnimationController(
-       duration: const Duration(seconds: 10),
+      duration: const Duration(seconds: 10),
       vsync: this,
     )..repeat();
 
-    // Auto-redirect if already logged in
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final session = Supabase.instance.client.auth.currentSession;
+      if (!mounted) return;
       if (session != null) {
         context.go('/');
       }
@@ -44,12 +44,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Background Image
           Image.asset(
             'asset/img1.jpeg',
             fit: BoxFit.cover,
           ),
-          // Dark overlay for legibility
           Container(
             color: Colors.black.withValues(alpha: 0.6),
           ),
@@ -61,41 +59,35 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Spacer(),
-                  // Reconstitution parfaite du logo avec les 3 assets (Poubelle, Flèches, Texte)
                   Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Stack pour centraliser l'animation et l'icône poubelle
                         Stack(
                           alignment: Alignment.center,
                           children: [
-                            // Base image (la poubelle) - Static
                             Image.asset(
                               'asset/poubelle.png',
-                              width: 90, // Calibré pour entrer dans le cercle
+                              width: 90,
                               fit: BoxFit.contain,
                             ),
-                            // Arrows image - Rotating
                             RotationTransition(
                               turns: _controller,
                               child: Image.asset(
                                 'asset/imgfleche.png',
-                                width: 160, // Encercle parfaitement la poubelle
+                                width: 160,
                                 height: 160,
                                 fit: BoxFit.contain,
                               ),
                             ),
                           ],
                         ),
-                        // Réduction de l'espace pour coller le texte sous le logo
                         const SizedBox(height: 12),
-                        // Rapprocher le texte sous le logo en compensant son espace transparent supérieur
                         Transform.translate(
-                          offset: const Offset(0, -60), // Ajustement pour le rapprocher sans le croiser
+                          offset: const Offset(0, -60),
                           child: Image.asset(
                             'asset/covades.png',
-                            width: 200, 
+                            width: 200,
                             fit: BoxFit.contain,
                           ),
                         ),
@@ -118,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   const Spacer(),
                   PrimaryButton(
                     text: 'Commencer',
-                    onPressed: () => context.go('/profile_selection'),
+                    onPressed: () => context.go('/quick_actions'),
                   ),
                   const SizedBox(height: 24),
                   Row(

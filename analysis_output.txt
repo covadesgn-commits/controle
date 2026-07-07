@@ -1,0 +1,24 @@
+Analyzing mobile...                                             
+
+   info • 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre • lib/core/theme/app_theme.dart:12:9 • deprecated_member_use
+   info • 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre • lib/features/auth/presentation/screens/register_screen.dart:66:11 • deprecated_member_use
+warning • The value of the field '_currentPosition' isn't used • lib/features/citoyen/presentation/screens/pme_subscription_screen.dart:18:13 • unused_field
+warning • The value of the field '_hasPermission' isn't used • lib/features/citoyen/presentation/screens/pme_subscription_screen.dart:19:8 • unused_field
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/pme_subscription_screen.dart:72:37 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/pme_subscription_screen.dart:73:42 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/pme_subscription_screen.dart:74:42 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/pme_subscription_screen.dart:75:42 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/pme_subscription_screen.dart:76:12 • curly_braces_in_flow_control_structures
+   info • The private field _useAI could be 'final' • lib/features/citoyen/presentation/screens/report_waste_screen.dart:27:8 • prefer_final_fields
+   info • 'desiredAccuracy' is deprecated and shouldn't be used. use settings parameter with AndroidSettings, AppleSettings, WebSettings, or LocationSettings • lib/features/citoyen/presentation/screens/report_waste_screen.dart:116:63 • deprecated_member_use
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/report_waste_screen.dart:120:37 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/report_waste_screen.dart:121:42 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/report_waste_screen.dart:122:42 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/report_waste_screen.dart:123:42 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/features/citoyen/presentation/screens/report_waste_screen.dart:124:12 • curly_braces_in_flow_control_structures
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre • lib/features/citoyen/presentation/screens/report_waste_screen.dart:251:23 • deprecated_member_use
+   info • Don't invoke 'print' in production code • test_script.dart:71:5 • avoid_print
+   info • Don't invoke 'print' in production code • test_script.dart:72:5 • avoid_print
+   info • Don't invoke 'print' in production code • test_script.dart:79:7 • avoid_print
+   info • Don't invoke 'print' in production code • test_script.dart:81:7 • avoid_print
+

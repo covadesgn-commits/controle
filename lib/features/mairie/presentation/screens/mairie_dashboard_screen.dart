@@ -185,7 +185,7 @@ class MairieDashboardScreen extends ConsumerWidget {
             icon: Icons.group_outlined,
             title: 'Équipes PME',
             color: Colors.purple,
-            onTap: () {},
+            onTap: () => context.push('/mairie/pmes'),
           ),
         ),
       ],
