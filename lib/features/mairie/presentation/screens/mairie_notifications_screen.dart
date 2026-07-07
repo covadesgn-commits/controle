@@ -1,38 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/models/app_notification.dart';
-
-final mairieNotificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
-  await Future.delayed(const Duration(milliseconds: 500));
-  return [
-    AppNotification(
-      id: '1',
-      userId: 'mairie',
-      title: 'Nouveau signalement prioritaire',
-      message: 'Un dépôt sauvage a été signalé dans une zone sensible. Une validation rapide est requise.',
-      type: 'signalement',
-      isRead: false,
-      createdAt: DateTime.now().subtract(const Duration(minutes: 20)),
-    ),
-    AppNotification(
-      id: '2',
-      userId: 'mairie',
-      title: 'Collecte confirmée',
-      message: 'La tournée de collecte affectée à la PME partenaire a été clôturée avec succès.',
-      type: 'prestation',
-      isRead: true,
-      createdAt: DateTime.now().subtract(const Duration(hours: 5)),
-    ),
-  ];
-});
+import '../../../../core/providers/notifications_provider.dart';
 
 class MairieNotificationsScreen extends ConsumerWidget {
   const MairieNotificationsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notificationsAsync = ref.watch(mairieNotificationsProvider);
+    final notificationsAsync = ref.watch(userNotificationsProvider);
 
     return Scaffold(
       backgroundColor: Colors.white,

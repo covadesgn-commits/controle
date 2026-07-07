@@ -89,27 +89,74 @@ class CitoyenMarketplaceScreen extends ConsumerWidget {
             // Grid
             Expanded(
               child: productsAsync.when(
-                data: (products) => GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 0.72,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                  ),
-                  itemCount: products.length,
-                  itemBuilder: (context, index) {
-                    final product = products[index];
-                    return _ProductCard(
-                      category: product['category'] as String,
-                      title: product['title'] as String,
-                      price: product['price'] as String,
-                      imagePath: product['image'] as String?,
+                data: (products) {
+                  if (products.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.storefront_outlined, size: 64, color: AppColors.getBorderColor(context)),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Aucun produit disponible',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.getTextSecondaryColor(context),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Les produits apparaîtront ici dès qu\'une usine les publiera.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.getTextSecondaryColor(context)),
+                            ),
+                          ],
+                        ),
+                      ),
                     );
-                  },
-                ),
+                  }
+                  return GridView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      childAspectRatio: 0.72,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                    ),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return _ProductCard(
+                        category: product['category'] as String,
+                        title: product['title'] as String,
+                        price: product['price'] as String,
+                        imagePath: product['image'] as String?,
+                      );
+                    },
+                  );
+                },
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(child: Text('Erreur: $err')),
+                error: (err, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline, color: AppColors.error, size: 48),
+                        const SizedBox(height: 12),
+                        Text('Erreur: $err', textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () => ref.invalidate(productsProvider),
+                          child: const Text('Réessayer'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ],

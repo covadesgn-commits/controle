@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:mobile/features/ztt/domain/models/factory_model.dart';
 import 'package:mobile/features/ztt/presentation/providers/ztt_providers.dart';
 import 'package:mobile/features/ztt/domain/models/ztt_report.dart';
 import '../../../../core/utils/error_handler.dart';
@@ -48,6 +49,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
 
   String _selectedLieu = 'Sélectionner un lieu';
   String? _selectedFactoryId;
+  String? _selectedFactoryName;
   bool _isLoading = false;
 
   @override
@@ -119,6 +121,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
       await ref.read(zttRepositoryProvider).submitSortingReport(
             selections: selections,
             factoryId: _selectedFactoryId!,
+            locationName: _selectedLieu,
           );
 
       if (mounted) {
@@ -143,6 +146,122 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _openFactoryPicker(List<FactoryModel> factories) async {
+    if (factories.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Aucune usine enregistrée. Créez un compte usine d\'abord.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final selected = await showModalBottomSheet<Map<String, String>>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  'Sélectionner une usine',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: factories.length,
+                  itemBuilder: (context, index) {
+                    final factory = factories[index];
+                    final subtitle = factory.specializedWasteTypes.isNotEmpty
+                        ? factory.specializedWasteTypes.join(', ')
+                        : factory.description;
+                    return ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFFFFEBEE),
+                        child: Icon(Icons.factory, color: Color(0xFFE53935)),
+                      ),
+                      title: Text(factory.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: subtitle.isNotEmpty
+                          ? Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis)
+                          : null,
+                      trailing: _selectedFactoryId == factory.id
+                          ? const Icon(Icons.check_circle, color: Color(0xFFE53935))
+                          : null,
+                      onTap: () => Navigator.pop(ctx, {
+                        'id': factory.id,
+                        'name': factory.name,
+                      }),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (selected != null) {
+      setState(() {
+        _selectedFactoryId = selected['id'];
+        _selectedFactoryName = selected['name'];
+      });
+    }
+  }
+
+  Widget _buildFactorySelector(AsyncValue<List<FactoryModel>> factoriesAsync) {
+    return factoriesAsync.when(
+      data: (factories) => InkWell(
+        onTap: () => _openFactoryPicker(factories),
+        borderRadius: BorderRadius.circular(12),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: const Color(0xFFF9FAFB),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+          ),
+          child: Text(
+            _selectedFactoryName ?? 'Sélectionner une usine',
+            style: TextStyle(
+              fontSize: 15,
+              color: _selectedFactoryName != null
+                  ? const Color(0xFF1F2937)
+                  : const Color(0xFF4B5563),
+            ),
+          ),
+        ),
+      ),
+      loading: () => const Center(child: LinearProgressIndicator(color: Color(0xFFE53935))),
+      error: (e, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Impossible de charger les usines : $e', style: const TextStyle(color: Colors.red, fontSize: 13)),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => ref.invalidate(zttFactoriesProvider),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Réessayer'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -309,31 +428,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                     // Usine destinataire
                     const Text('Usine destinataire *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF4B5563))),
                     const SizedBox(height: 8),
-                    factoriesAsync.when(
-                      data: (factories) => DropdownButtonFormField<String>(
-                        initialValue: _selectedFactoryId,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: const Color(0xFFF9FAFB),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                        hint: const Text('Sélectionner une usine', style: TextStyle(fontSize: 15, color: Color(0xFF4B5563))),
-                        items: factories.map((f) {
-                          return DropdownMenuItem(
-                            value: f.id,
-                            child: Text(f.name, style: const TextStyle(fontSize: 15)),
-                          );
-                        }).toList(),
-                        onChanged: (val) => setState(() => _selectedFactoryId = val),
-                      ),
-                      loading: () => const Center(child: LinearProgressIndicator(color: Color(0xFFE53935))),
-                      error: (e, _) => Text('Erreur: $e', style: const TextStyle(color: Colors.red)),
-                    ),
+                    _buildFactorySelector(factoriesAsync),
                     const SizedBox(height: 40),
 
                     // Boutons

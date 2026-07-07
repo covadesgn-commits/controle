@@ -1,18 +1,89 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../providers/citoyen_providers.dart';
+import '../../../abonnements/data/models/abonnement_model.dart';
+import '../../../abonnements/data/repositories/supabase_abonnement_repository.dart';
+import '../../../abonnements/presentation/providers/abonnement_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 
-class CitoyenProfilScreen extends ConsumerWidget {
+class CitoyenProfilScreen extends ConsumerStatefulWidget {
   const CitoyenProfilScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CitoyenProfilScreen> createState() => _CitoyenProfilScreenState();
+}
+
+class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
+  bool _isCancelling = false;
+  final _dateFormat = DateFormat('dd/MM/yyyy');
+
+  Future<void> _confirmCancelSubscription(AbonnementModel abonnement) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Résilier l\'abonnement'),
+        content: Text(
+          'Voulez-vous vraiment résilier votre abonnement à ${abonnement.pmeName ?? 'cette PME'} ?\n\n'
+          'Vous ne pourrez plus signaler de déchets assignés à cette PME tant qu\'un nouvel abonnement n\'est pas souscrit.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Annuler'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Résilier', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isCancelling = true);
+    try {
+      await ref.read(abonnementRepositoryProvider).cancelActiveAbonnement();
+      ref.invalidate(activeAbonnementProvider);
+      ref.invalidate(activePMESubscriptionProvider);
+      ref.invalidate(recentSubscriptionsProvider);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Abonnement résilié avec succès.'),
+            backgroundColor: Colors.green.shade600,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } on NoActiveSubscriptionException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Aucun abonnement actif à résilier.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur : $e'), backgroundColor: AppColors.error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCancelling = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final userProfileAsync = ref.watch(userProfileProvider);
     final reportCountAsync = ref.watch(reportCountProvider);
-    final activePMEAsync = ref.watch(activePMESubscriptionProvider);
+    final activeAbonnementAsync = ref.watch(activeAbonnementProvider);
 
     return userProfileAsync.when(
       data: (profile) {
@@ -161,8 +232,8 @@ class CitoyenProfilScreen extends ConsumerWidget {
                       child: _buildStatCard(
                         context,
                         title: 'Abonnement',
-                        value: activePMEAsync.when(
-                          data: (pme) => pme ?? 'Aucun',
+                        value: activeAbonnementAsync.when(
+                          data: (ab) => ab?.pmeName ?? 'Aucun',
                           loading: () => '...',
                           error: (_, __) => '?',
                         ),
@@ -172,6 +243,10 @@ class CitoyenProfilScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+
+                const SizedBox(height: 32),
+
+                _buildSubscriptionSection(context, activeAbonnementAsync),
 
                 const SizedBox(height: 32),
                 const Text(
@@ -309,6 +384,155 @@ class CitoyenProfilScreen extends ConsumerWidget {
       },
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (err, stack) => Scaffold(body: Center(child: Text('Erreur: $err'))),
+    );
+  }
+
+  Widget _buildSubscriptionSection(BuildContext context, AsyncValue<AbonnementModel?> abonnementAsync) {
+    return abonnementAsync.when(
+      data: (abonnement) {
+        if (abonnement == null) {
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.getSurfaceColor(context),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.getBorderColor(context)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Mon abonnement PME',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Aucun abonnement actif.',
+                  style: TextStyle(color: AppColors.getTextSecondaryColor(context)),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () => context.push('/subscription'),
+                    child: const Text('S\'abonner à une PME', style: TextStyle(color: Colors.white)),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.getSurfaceColor(context),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.business, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Mon abonnement PME',
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        ),
+                        Text(
+                          abonnement.pmeName ?? 'PME',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Actif',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green.shade700),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+              _buildSubDetail('Montant', '${abonnement.montant.toStringAsFixed(0)} GNF / mois'),
+              if (abonnement.dateExpiration != null)
+                _buildSubDetail('Expire le', _dateFormat.format(abonnement.dateExpiration!)),
+              if (abonnement.datePaiement != null)
+                _buildSubDetail('Dernier paiement', _dateFormat.format(abonnement.datePaiement!)),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: _isCancelling ? null : () => _confirmCancelSubscription(abonnement),
+                  child: _isCancelling
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.error),
+                        )
+                      : const Text('Résilier mon abonnement'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+      loading: () => const SizedBox(
+        height: 80,
+        child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      ),
+      error: (err, _) => Text('Erreur abonnement: $err'),
+    );
+  }
+
+  Widget _buildSubDetail(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+          Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ],
+      ),
     );
   }
 

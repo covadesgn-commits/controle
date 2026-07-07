@@ -12,33 +12,35 @@ class CitoyenRepository {
 
   CitoyenRepository(this._supabase);
 
-  // ----- PME Subscriptions -----
+  // ----- PME Subscriptions (legacy — voir features/abonnements) -----
 
-  Future<List<Map<String, dynamic>>> getAvailablePMEs() async {
-    // Fetch users with role 'pme' joined with 'pme_info'
-    final response = await _supabase
-        .from('users')
-        .select('''
-          id, 
-          name, 
-          location_address, 
-          pme_info(businessname, ifu, rccm)
-        ''')
-        .eq('role', 'pme')
-        .eq('isactive', true);
-    
-    return List<Map<String, dynamic>>.from(response);
+  Future<bool> hasActiveSubscription() async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) return false;
+
+    final abonnement = await _supabase
+        .from('abonnements')
+        .select('id')
+        .eq('citoyen_id', userId)
+        .eq('statut', 'active')
+        .maybeSingle();
+
+    if (abonnement != null) return true;
+
+    final legacy = await _supabase
+        .from('citizen_subscriptions')
+        .select('id')
+        .eq('citizen_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+
+    return legacy != null;
   }
 
   Future<void> subscribeToPME(String pmeId) async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) throw Exception('Utilisateur non connecté');
-
-    await _supabase.from('citizen_subscriptions').insert({
-      'citizen_id': userId,
-      'pme_id': pmeId,
-      'status': 'active',
-    });
+    throw UnsupportedError(
+      'Utilisez PaymentService.paySubscription() via l\'écran récapitulatif.',
+    );
   }
 
   // ----- Waste Reporting -----
@@ -51,13 +53,32 @@ class CitoyenRepository {
     required double lng,
     required String address,
     required File imageFile,
+    String? commune,
+    String? quartier,
     String priority = 'moyenne',
   }) async {
     try {
       final userId = _supabase.auth.currentUser?.id;
       if (userId == null) throw Exception('Utilisateur non connecté');
 
-      // 1. Upload the image to Supabase Storage
+      // 1. Find assigned PME (Active subscription — abonnements ou legacy)
+      var subscription = await _supabase
+          .from('abonnements')
+          .select('pme_id')
+          .eq('citoyen_id', userId)
+          .eq('statut', 'active')
+          .maybeSingle();
+
+      subscription ??= await _supabase
+          .from('citizen_subscriptions')
+          .select('pme_id')
+          .eq('citizen_id', userId)
+          .eq('status', 'active')
+          .maybeSingle();
+      
+      final assignedPmeId = subscription?['pme_id'];
+
+      // 2. Upload the image to Supabase Storage
       final fileExt = imageFile.path.split('.').last;
       final fileName = '${DateTime.now().millisecondsSinceEpoch}.$fileExt';
       final filePath = 'reports/$userId/$fileName';
@@ -70,8 +91,7 @@ class CitoyenRepository {
 
       final photoUrl = _supabase.storage.from('reports_images').getPublicUrl(filePath);
 
-      // 2. Insert the report into the database
-      // Ensure size matches DB ENUM EXACTLY (très_grand with accent)
+      // 3. Insert the report into the database
       final dbSize = size.toLowerCase(); 
 
       try {
@@ -84,14 +104,16 @@ class CitoyenRepository {
           'location_coordinates_lat': lat,
           'location_coordinates_lng': lng,
           'location_address': address,
+          'location_commune': commune,
+          'location_quartier': quartier,
           'priority': priority,
           'status': 'reçu',
+          'assignedpmeid': assignedPmeId,
         });
       } catch (dbError) {
         throw Exception('Erreur d\'enregistrement en base : $dbError');
       }
     } catch (e) {
-      // Re-throw with original context if it's already an Exception
       rethrow;
     }
   }
@@ -117,16 +139,16 @@ class CitoyenRepository {
     if (userId == null) throw Exception('Utilisateur non connecté');
 
     final response = await _supabase
-        .from('citizen_subscriptions')
+        .from('abonnements')
         .select('''
-          id, 
-          status, 
-          createdat, 
-          pme_id, 
-          users!pme_id(name)
+          id,
+          statut,
+          created_at,
+          pme_id,
+          users!abonnements_pme_id_fkey(name)
         ''')
-        .eq('citizen_id', userId)
-        .order('createdat', ascending: false)
+        .eq('citoyen_id', userId)
+        .order('created_at', ascending: false)
         .limit(5);
 
     return List<Map<String, dynamic>>.from(response);
@@ -171,7 +193,14 @@ class CitoyenRepository {
     final userId = _supabase.auth.currentUser?.id;
     if (userId == null) return null;
 
-    final response = await _supabase
+    var response = await _supabase
+        .from('abonnements')
+        .select('users!abonnements_pme_id_fkey(name)')
+        .eq('citoyen_id', userId)
+        .eq('statut', 'active')
+        .maybeSingle();
+
+    response ??= await _supabase
         .from('citizen_subscriptions')
         .select('users!pme_id(name)')
         .eq('citizen_id', userId)
@@ -179,7 +208,19 @@ class CitoyenRepository {
         .maybeSingle();
     
     if (response == null) return null;
-    return response['users']?['name'];
+    
+    final usersData = response['users'] ?? response['users!pme_id'] ?? response['users!abonnements_pme_id_fkey'];
+    if (usersData != null) {
+      if (usersData is Map) {
+        return usersData['name'] as String?;
+      } else if (usersData is List && usersData.isNotEmpty) {
+        final first = usersData[0];
+        if (first is Map) {
+          return first['name'] as String?;
+        }
+      }
+    }
+    return null;
   }
 
   Future<Map<String, dynamic>?> getProfile() async {
@@ -190,7 +231,7 @@ class CitoyenRepository {
     try {
       final response = await _supabase
           .from('users')
-          .select('name, email, phone')
+          .select('name, email, phone, location_commune, location_quartier, location_address')
           .eq('id', user.id)
           .maybeSingle();
       

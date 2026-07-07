@@ -6,6 +6,7 @@ abstract class IZttRepository {
   Future<void> submitSortingReport({
     required List<WasteTypeSelection> selections,
     required String factoryId,
+    String? locationName,
   });
   Future<List<FactoryModel>> getFactories();
 }

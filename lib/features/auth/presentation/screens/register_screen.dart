@@ -49,6 +49,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _codeMairieController = TextEditingController();
   
   bool _isLoading = false;
+  
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) {
@@ -81,6 +82,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           metadata['full_name'] = _nomCompletController.text.trim();
           metadata['contact_phone'] = _contactController.text.trim();
           metadata['location_address'] = _localisationController.text.trim();
+          metadata['location_commune'] = _communeController.text.trim();
           break;
         case 'pme':
           metadata['business_name'] = _raisonSocialeController.text.trim();
@@ -89,6 +91,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           metadata['representative_name'] = _responsableController.text.trim();
           metadata['contact_phone'] = _contactController.text.trim();
           metadata['location_address'] = _localisationController.text.trim();
+          metadata['location_commune'] = _communeController.text.trim();
           break;
         case 'ztt':
           metadata['center_name'] = _nomZttController.text.trim();
@@ -267,8 +270,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       ),
                       const SizedBox(height: 16),
                       CustomTextField(
+                        controller: _communeController,
+                        hintText: 'Votre commune',
+                        prefixIcon: Icons.account_balance_outlined,
+                        validator: (val) => val == null || val.isEmpty ? 'Champ requis' : null,
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
                         controller: _localisationController,
-                        hintText: 'Adresse',
+                        hintText: 'Adresse précise (Quartier, Rue...)',
                         prefixIcon: Icons.location_on_outlined,
                         validator: (val) => val == null || val.isEmpty ? 'Champ requis' : null,
                       ),
@@ -315,6 +325,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         hintText: 'Adresse email',
                         prefixIcon: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,
+                        validator: (val) => val == null || val.isEmpty ? 'Champ requis' : null,
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _communeController,
+                        hintText: 'Commune couverte (Kaloum, Dixinn, Matam, Ratoma, Matoto)',
+                        prefixIcon: Icons.account_balance_outlined,
                         validator: (val) => val == null || val.isEmpty ? 'Champ requis' : null,
                       ),
                       const SizedBox(height: 16),

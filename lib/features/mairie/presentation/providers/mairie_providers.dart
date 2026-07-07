@@ -44,6 +44,11 @@ final mairieProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async 
   return repository.getProfile();
 });
 
+final mairiePmesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final repository = ref.watch(mairieRepositoryProvider);
+  return repository.getPmesInCommune();
+});
+
 final mairieRecentActivitiesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final reports = await ref.watch(mairieRecentReportsProvider.future);
 

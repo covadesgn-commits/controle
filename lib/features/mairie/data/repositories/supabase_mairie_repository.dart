@@ -10,35 +10,91 @@ class MairieRepository {
 
   MairieRepository(this._supabase);
 
-  Future<List<Map<String, dynamic>>> getRecentReports() async {
-    final response = await _supabase
-        .from('citizen_reports')
-        .select('id, category, location_address, status, priority, createdat')
-        .order('createdat', ascending: false)
-        .limit(8);
+  Future<String?> _mairieCommune() async {
+    final profile = await getProfile();
+    return profile?['commune'] as String?;
+  }
 
+  Future<List<Map<String, dynamic>>> getRecentReports() async {
+    final commune = await _mairieCommune();
+    var query = _supabase
+        .from('citizen_reports')
+        .select('id, category, location_address, location_commune, status, priority, createdat');
+
+    if (commune != null && commune.isNotEmpty) {
+      query = query.ilike('location_commune', commune);
+    }
+
+    final response = await query.order('createdat', ascending: false).limit(20);
     return List<Map<String, dynamic>>.from(response);
   }
 
   Future<int> getTotalReportsCount() async {
-    final response = await _supabase.from('citizen_reports').select('id');
+    final commune = await _mairieCommune();
+    var query = _supabase.from('citizen_reports').select('id');
+    if (commune != null && commune.isNotEmpty) {
+      query = query.ilike('location_commune', commune);
+    }
+    final response = await query;
     return response.length;
   }
 
   Future<int> getPendingReportsCount() async {
-    final response = await _supabase
+    final commune = await _mairieCommune();
+    var query = _supabase
         .from('citizen_reports')
         .select('id')
-        .inFilter('status', ['recu', 'reçu', 'en attente', 'nouveau']);
+        .inFilter('status', ['reçu', 'acceptée', 'en_route']);
+    if (commune != null && commune.isNotEmpty) {
+      query = query.ilike('location_commune', commune);
+    }
+    final response = await query;
     return response.length;
   }
 
   Future<int> getResolvedReportsCount() async {
-    final response = await _supabase
+    final commune = await _mairieCommune();
+    var query = _supabase
         .from('citizen_reports')
         .select('id')
-        .inFilter('status', ['collecte', 'collecté', 'traite', 'traité', 'resolu', 'résolu']);
+        .inFilter('status', [
+          'collectée',
+          'livrée_ztt',
+          'tri_effectué',
+          'récupéré_usine',
+          'disponible_matière',
+        ]);
+    if (commune != null && commune.isNotEmpty) {
+      query = query.ilike('location_commune', commune);
+    }
+    final response = await query;
     return response.length;
+  }
+
+  /// PME inscrites dans la commune de la mairie connectée.
+  Future<List<Map<String, dynamic>>> getPmesInCommune() async {
+    final commune = await _mairieCommune();
+    if (commune == null || commune.isEmpty) return [];
+
+    final response = await _supabase
+        .from('users')
+        .select('''
+          id, name, phone, email, location_address, location_commune, isactive,
+          pme_info(businessname, representative_name, validation_status, balance, orange_money_phone)
+        ''')
+        .eq('role', 'pme')
+        .ilike('location_commune', commune)
+        .order('name');
+
+    return List<Map<String, dynamic>>.from(response);
+  }
+
+  /// Valider ou refuser une PME (RPC Supabase).
+  Future<void> validatePme(String pmeId, {required bool approved}) async {
+    await _supabase.rpc('validate_pme_by_mairie', params: {
+      'p_pme_id': pmeId,
+      'p_approved': approved,
+    });
   }
 
   Future<List<Map<String, dynamic>>> getMunicipalServices() async {
@@ -67,19 +123,26 @@ class MairieRepository {
   }
 
   Future<List<Map<String, dynamic>>> getMapMarkers() async {
-    // 1. Fetch active reports
-    final reportsResponse = await _supabase
+    final commune = await _mairieCommune();
+
+    var reportsQuery = _supabase
         .from('citizen_reports')
         .select('id, category, location_address, status, priority, location_coordinates_lat, location_coordinates_lng')
         .inFilter('status', ['reçu', 'acceptée', 'en_route', 'collectée']);
+    if (commune != null && commune.isNotEmpty) {
+      reportsQuery = reportsQuery.ilike('location_commune', commune);
+    }
+    final reportsResponse = await reportsQuery;
 
-    // 2. Fetch PMEs
-    final pmeResponse = await _supabase
+    var pmeQuery = _supabase
         .from('users')
-        .select('id, name, location_address, location_coordinates_lat, location_coordinates_lng, isactive, pme_info(businessname)')
+        .select('id, name, location_address, location_commune, location_coordinates_lat, location_coordinates_lng, isactive, pme_info(businessname, validation_status)')
         .eq('role', 'pme');
+    if (commune != null && commune.isNotEmpty) {
+      pmeQuery = pmeQuery.ilike('location_commune', commune);
+    }
+    final pmeResponse = await pmeQuery;
 
-    // 3. Fetch ZTTs
     final zttResponse = await _supabase
         .from('users')
         .select('id, name, location_address, location_coordinates_lat, location_coordinates_lng, isactive, ztt_info(centername)')
@@ -109,9 +172,9 @@ class MairieRepository {
           'name': response['name'] ?? 'Responsable mairie',
           'email': response['email'] ?? user.email,
           'phone': response['phone'] ?? '+224 ...',
-          'mairie_name': mairieInfo?['mairiename'] ?? 'Mairie de Conakry',
+          'mairie_name': mairieInfo?['commune'] ?? 'Mairie de Conakry',
           'address': response['location_address'] ?? 'Adresse non renseignée',
-          'commune': response['location_commune'] ?? 'Conakry',
+          'commune': mairieInfo?['commune'] ?? response['location_commune'] ?? 'Conakry',
           'role_label': 'Compte Mairie',
         };
       }

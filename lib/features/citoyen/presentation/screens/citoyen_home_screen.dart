@@ -19,6 +19,7 @@ class CitoyenHomeScreen extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(recentReportsProvider);
             ref.invalidate(recentSubscriptionsProvider);
+            ref.invalidate(recentActionsProvider);
             ref.invalidate(userProfileProvider);
           },
           child: Column(
@@ -149,7 +150,7 @@ class CitoyenHomeScreen extends ConsumerWidget {
                           child: Padding(
                             padding: const EdgeInsets.only(top: 40),
                             child: Text(
-                              'Erreur de récupération des données \${err.toString()}',
+                              'Erreur de récupération des données: $err',
                               textAlign: TextAlign.center,
                               style: const TextStyle(color: Colors.redAccent),
                             ),

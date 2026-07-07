@@ -24,7 +24,7 @@ class UsineRepositoryImpl implements UsineRepository {
     required String factoryId,
     required double amount,
   }) async {
-    // 1. Update material status
+    // 1. Mise à jour du statut de la matière
     await _supabase
         .from('materials_available')
         .update({
@@ -34,7 +34,7 @@ class UsineRepositoryImpl implements UsineRepository {
         })
         .eq('id', materialId);
 
-    // 2. Create a payment record
+    // 2. Enregistrement du paiement
     await _supabase
         .from('payments')
         .insert({
@@ -99,10 +99,10 @@ class UsineRepositoryImpl implements UsineRepository {
   Future<List<Map<String, dynamic>>> getFactoryOrders(String factoryId) async {
     final response = await _supabase
         .from('factory_orders')
-        .select('*, users!factory_orders_client_id_fkey(name), factory_products(name)')
+        .select('*, factory_products(name, category, price)')
         .eq('factory_id', factoryId)
         .order('createdat', ascending: false);
-    
-    return (response as List).cast<Map<String, dynamic>>();
+
+    return List<Map<String, dynamic>>.from(response);
   }
 }
