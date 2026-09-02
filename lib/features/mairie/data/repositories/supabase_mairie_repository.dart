@@ -1,100 +1,82 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/services/api_client.dart';
 
 final mairieRepositoryProvider = Provider<MairieRepository>((ref) {
-  return MairieRepository(Supabase.instance.client);
+  return MairieRepository();
 });
 
 class MairieRepository {
-  final SupabaseClient _supabase;
+  final ApiClient _apiClient = ApiClient();
 
-  MairieRepository(this._supabase);
-
-  Future<String?> _mairieCommune() async {
-    final profile = await getProfile();
-    return profile?['commune'] as String?;
-  }
+  MairieRepository([dynamic _]);
 
   Future<List<Map<String, dynamic>>> getRecentReports() async {
-    final commune = await _mairieCommune();
-    var query = _supabase
-        .from('citizen_reports')
-        .select('id, category, location_address, location_commune, status, priority, createdat');
-
-    if (commune != null && commune.isNotEmpty) {
-      query = query.ilike('location_commune', commune);
-    }
-
-    final response = await query.order('createdat', ascending: false).limit(20);
-    return List<Map<String, dynamic>>.from(response);
+    try {
+      final response = await _apiClient.get('/api/mairie/reports');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = List<Map<String, dynamic>>.from(response.data['data']);
+        return list.take(20).toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   Future<int> getTotalReportsCount() async {
-    final commune = await _mairieCommune();
-    var query = _supabase.from('citizen_reports').select('id');
-    if (commune != null && commune.isNotEmpty) {
-      query = query.ilike('location_commune', commune);
-    }
-    final response = await query;
-    return response.length;
+    try {
+      final response = await _apiClient.get('/api/mairie/stats');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return (response.data['data']['totalReports'] as num?)?.toInt() ?? 0;
+      }
+    } catch (_) {}
+    return 0;
   }
 
   Future<int> getPendingReportsCount() async {
-    final commune = await _mairieCommune();
-    var query = _supabase
-        .from('citizen_reports')
-        .select('id')
-        .inFilter('status', ['reçu', 'acceptée', 'en_route']);
-    if (commune != null && commune.isNotEmpty) {
-      query = query.ilike('location_commune', commune);
-    }
-    final response = await query;
-    return response.length;
+    try {
+      final response = await _apiClient.get('/api/mairie/stats');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return (response.data['data']['pendingReports'] as num?)?.toInt() ?? 0;
+      }
+    } catch (_) {}
+    return 0;
   }
 
   Future<int> getResolvedReportsCount() async {
-    final commune = await _mairieCommune();
-    var query = _supabase
-        .from('citizen_reports')
-        .select('id')
-        .inFilter('status', [
-          'collectée',
-          'livrée_ztt',
-          'tri_effectué',
-          'récupéré_usine',
-          'disponible_matière',
-        ]);
-    if (commune != null && commune.isNotEmpty) {
-      query = query.ilike('location_commune', commune);
-    }
-    final response = await query;
-    return response.length;
+    try {
+      final response = await _apiClient.get('/api/mairie/stats');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return (response.data['data']['resolvedReports'] as num?)?.toInt() ?? 0;
+      }
+    } catch (_) {}
+    return 0;
   }
 
-  /// PME inscrites dans la commune de la mairie connectée.
   Future<List<Map<String, dynamic>>> getPmesInCommune() async {
-    final commune = await _mairieCommune();
-    if (commune == null || commune.isEmpty) return [];
-
-    final response = await _supabase
-        .from('users')
-        .select('''
-          id, name, phone, email, location_address, location_commune, isactive,
-          pme_info(businessname, representative_name, validation_status, balance, orange_money_phone)
-        ''')
-        .eq('role', 'pme')
-        .ilike('location_commune', commune)
-        .order('name');
-
-    return List<Map<String, dynamic>>.from(response);
+    try {
+      final response = await _apiClient.get('/api/mairie/pmes');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return List<Map<String, dynamic>>.from(response.data['data']);
+      }
+    } catch (_) {}
+    return [];
   }
 
-  /// Valider ou refuser une PME (RPC Supabase).
   Future<void> validatePme(String pmeId, {required bool approved}) async {
-    await _supabase.rpc('validate_pme_by_mairie', params: {
-      'p_pme_id': pmeId,
-      'p_approved': approved,
+    final response = await _apiClient.put('/api/mairie/pmes/$pmeId/validate', data: {
+      'approved': approved,
     });
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Échec de validation PME');
+    }
+  }
+
+  Future<void> assignZone(String pmeId, String zoneId) async {
+    final response = await _apiClient.put('/api/mairie/pmes/$pmeId/zone', data: {
+      'zoneId': zoneId,
+    });
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Échec d\'assignation de zone');
+    }
   }
 
   Future<List<Map<String, dynamic>>> getMunicipalServices() async {
@@ -123,66 +105,48 @@ class MairieRepository {
   }
 
   Future<List<Map<String, dynamic>>> getMapMarkers() async {
-    final commune = await _mairieCommune();
+    try {
+      final response = await _apiClient.get('/api/mairie/map-markers');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return List<Map<String, dynamic>>.from(response.data['data']);
+      }
+    } catch (_) {}
+    return [];
+  }
 
-    var reportsQuery = _supabase
-        .from('citizen_reports')
-        .select('id, category, location_address, status, priority, location_coordinates_lat, location_coordinates_lng')
-        .inFilter('status', ['reçu', 'acceptée', 'en_route', 'collectée']);
-    if (commune != null && commune.isNotEmpty) {
-      reportsQuery = reportsQuery.ilike('location_commune', commune);
-    }
-    final reportsResponse = await reportsQuery;
-
-    var pmeQuery = _supabase
-        .from('users')
-        .select('id, name, location_address, location_commune, location_coordinates_lat, location_coordinates_lng, isactive, pme_info(businessname, validation_status)')
-        .eq('role', 'pme');
-    if (commune != null && commune.isNotEmpty) {
-      pmeQuery = pmeQuery.ilike('location_commune', commune);
-    }
-    final pmeResponse = await pmeQuery;
-
-    final zttResponse = await _supabase
-        .from('users')
-        .select('id, name, location_address, location_coordinates_lat, location_coordinates_lng, isactive, ztt_info(centername)')
-        .eq('role', 'ztt');
-
-    return [
-      ...List<Map<String, dynamic>>.from(reportsResponse).map((r) => {...r, 'marker_type': 'report'}),
-      ...List<Map<String, dynamic>>.from(pmeResponse).map((p) => {...p, 'marker_type': 'pme'}),
-      ...List<Map<String, dynamic>>.from(zttResponse).map((z) => {...z, 'marker_type': 'ztt'}),
-    ];
+  Future<List<Map<String, dynamic>>> getZones() async {
+    try {
+      final response = await _apiClient.get('/api/mairie/map');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final data = response.data['data'];
+        if (data['zones'] != null) {
+          return List<Map<String, dynamic>>.from(data['zones']);
+        }
+      }
+    } catch (_) {}
+    return [];
   }
 
   Future<Map<String, dynamic>?> getProfile() async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return null;
-
     try {
-      final response = await _supabase
-          .from('users')
-          .select('*, mairie_info(*)')
-          .eq('id', user.id)
-          .maybeSingle();
-
-      if (response != null) {
-        final mairieInfo = response['mairie_info'] as Map<String, dynamic>?;
+      final response = await _apiClient.get('/api/auth/me');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final u = response.data['data'];
+        final info = u['mairieInfo'] ?? {};
         return {
-          'name': response['name'] ?? 'Responsable mairie',
-          'email': response['email'] ?? user.email,
-          'phone': response['phone'] ?? '+224 ...',
-          'mairie_name': mairieInfo?['commune'] ?? 'Mairie de Conakry',
-          'address': response['location_address'] ?? 'Adresse non renseignée',
-          'commune': mairieInfo?['commune'] ?? response['location_commune'] ?? 'Conakry',
+          'name': u['name'] ?? 'Responsable mairie',
+          'email': u['email'],
+          'phone': u['phone'],
+          'mairie_name': info['commune'] ?? 'Mairie de Conakry',
+          'address': u['location']?['address'] ?? 'Adresse non renseignée',
+          'commune': info['commune'] ?? u['location']?['commune'] ?? 'Conakry',
           'role_label': 'Compte Mairie',
         };
       }
     } catch (_) {}
-
     return {
       'name': 'Responsable mairie',
-      'email': user.email,
+      'email': '',
       'phone': '+224 ...',
       'mairie_name': 'Mairie de Conakry',
       'address': 'Adresse non renseignée',

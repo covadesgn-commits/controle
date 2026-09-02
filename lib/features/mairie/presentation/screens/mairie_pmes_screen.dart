@@ -5,46 +5,89 @@ import '../../data/repositories/supabase_mairie_repository.dart';
 import '../providers/mairie_providers.dart';
 
 /// Écran mairie : validation des PME de la commune.
-class MairiePmesScreen extends ConsumerWidget {
+class MairiePmesScreen extends ConsumerStatefulWidget {
   const MairiePmesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MairiePmesScreen> createState() => _MairiePmesScreenState();
+}
+
+class _MairiePmesScreenState extends ConsumerState<MairiePmesScreen> {
+  @override
+  Widget build(BuildContext context) {
     final pmesAsync = ref.watch(mairiePmesProvider);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFFBFBFB),
-      appBar: AppBar(
-        title: const Text('PME de la commune', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-      ),
-      body: pmesAsync.when(
-        data: (pmes) {
-          if (pmes.isEmpty) {
-            return const Center(
-              child: Text(
-                'Aucune PME inscrite dans votre commune.',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFBFBFB),
+        appBar: AppBar(
+          title: const Text('PME de la commune', style: TextStyle(fontWeight: FontWeight.bold)),
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.textPrimary,
+          elevation: 0,
+          bottom: const TabBar(
+            labelColor: AppColors.primary,
+            unselectedLabelColor: AppColors.textSecondary,
+            indicatorColor: AppColors.primary,
+            tabs: [
+              Tab(text: 'En attente'),
+              Tab(text: 'Validées'),
+              Tab(text: 'Rejetées'),
+            ],
+          ),
+        ),
+        body: pmesAsync.when(
+          data: (pmes) {
+            final pending = pmes.where((p) {
+              final info = p['pme_info'] is Map ? p['pme_info'] as Map : (p['pme_info'] is List && p['pme_info'].isNotEmpty ? p['pme_info'].first : {});
+              return info['validation_status'] == 'pending' || (info['validation_status'] == null && p['isactive'] == false);
+            }).toList();
+            
+            final approved = pmes.where((p) {
+              final info = p['pme_info'] is Map ? p['pme_info'] as Map : (p['pme_info'] is List && p['pme_info'].isNotEmpty ? p['pme_info'].first : {});
+              return info['validation_status'] == 'approved' || p['isactive'] == true;
+            }).toList();
+            
+            final rejected = pmes.where((p) {
+              final info = p['pme_info'] is Map ? p['pme_info'] as Map : (p['pme_info'] is List && p['pme_info'].isNotEmpty ? p['pme_info'].first : {});
+              return info['validation_status'] == 'rejected';
+            }).toList();
+
+            return TabBarView(
+              children: [
+                _buildList(pending, 'Aucune PME en attente.'),
+                _buildList(approved, 'Aucune PME validée.'),
+                _buildList(rejected, 'Aucune PME rejetée.'),
+              ],
             );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(mairiePmesProvider),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(24),
-              itemCount: pmes.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final pme = pmes[index];
-                return _PmeValidationCard(pme: pme);
-              },
-            ),
-          );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, _) => Center(child: Text('Erreur: $err')),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildList(List<Map<String, dynamic>> pmes, String emptyMessage) {
+    if (pmes.isEmpty) {
+      return Center(
+        child: Text(
+          emptyMessage,
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(mairiePmesProvider),
+      child: ListView.separated(
+        padding: const EdgeInsets.all(24),
+        itemCount: pmes.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final pme = pmes[index];
+          return _PmeValidationCard(pme: pme);
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Erreur: $err')),
       ),
     );
   }
@@ -146,9 +189,25 @@ class _PmeValidationCardState extends ConsumerState<_PmeValidationCard> {
             widget.pme['location_address']?.toString() ?? 'Adresse non renseignée',
             style: const TextStyle(color: AppColors.textSecondary),
           ),
-          if (_info?['representative_name'] != null) ...[
+          if (widget.pme['email'] != null && widget.pme['email'].toString().isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text('Responsable : ${_info!['representative_name']}', style: const TextStyle(fontSize: 13)),
+            Text('Email : ${widget.pme['email']}', style: const TextStyle(fontSize: 13)),
+          ],
+          if (widget.pme['phone'] != null && widget.pme['phone'].toString().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('Tél : ${widget.pme['phone']}', style: const TextStyle(fontSize: 13)),
+          ],
+          if (_info?['ifu'] != null && _info!['ifu'].toString().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('IFU : ${_info!['ifu']}', style: const TextStyle(fontSize: 13)),
+          ],
+          if (_info?['rccm'] != null && _info!['rccm'].toString().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('RCCM : ${_info!['rccm']}', style: const TextStyle(fontSize: 13)),
+          ],
+          if (_info?['zone'] != null) ...[
+            const SizedBox(height: 4),
+            Text('Zone assignée : ${_info!['zone']?['name'] ?? _info!['zone']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
           ],
           if (_status == 'En attente' || _status == 'Inactive') ...[
             const SizedBox(height: 16),
@@ -173,8 +232,93 @@ class _PmeValidationCardState extends ConsumerState<_PmeValidationCard> {
               ],
             ),
           ],
+          if (_status == 'Validée') ...[
+             const SizedBox(height: 16),
+             SizedBox(
+               width: double.infinity,
+               child: OutlinedButton.icon(
+                 icon: const Icon(Icons.map_outlined, size: 18),
+                 label: const Text('Modifier Zone'),
+                 onPressed: _loading ? null : _showZoneDialog,
+               ),
+             ),
+          ]
         ],
       ),
     );
+  }
+
+  Future<void> _showZoneDialog() async {
+    setState(() => _loading = true);
+    try {
+      final repo = ref.read(mairieRepositoryProvider);
+      final zones = await repo.getZones();
+      
+      if (!mounted) return;
+      setState(() => _loading = false);
+
+      if (zones.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Aucune zone disponible.')),
+        );
+        return;
+      }
+
+      showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text('Sélectionner une zone'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: zones.length,
+                itemBuilder: (context, index) {
+                  final zone = zones[index];
+                  final isAssigned = zone['assignedPME'] != null && zone['assignedPME'] != widget.pme['_id'] && zone['assignedPME'] != widget.pme['id'];
+                  return ListTile(
+                    title: Text(zone['name'] ?? 'Zone sans nom'),
+                    subtitle: isAssigned ? const Text('Déjà assignée', style: TextStyle(color: Colors.red)) : null,
+                    enabled: !isAssigned,
+                    onTap: () async {
+                      Navigator.pop(context);
+                      setState(() => _loading = true);
+                      try {
+                        await repo.assignZone(widget.pme['id'] ?? widget.pme['_id'], zone['_id']);
+                        ref.invalidate(mairiePmesProvider);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Zone assignée avec succès !'), backgroundColor: AppColors.success),
+                          );
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                           ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => _loading = false);
+                      }
+                    },
+                  );
+                },
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur lors du chargement des zones: $e')),
+        );
+      }
+    }
   }
 }

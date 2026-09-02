@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -78,7 +77,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       
       // Map data based on role
       switch (widget.role) {
-        case 'citoyen':
+        case 'citizen':
           metadata['full_name'] = _nomCompletController.text.trim();
           metadata['contact_phone'] = _contactController.text.trim();
           metadata['location_address'] = _localisationController.text.trim();
@@ -198,7 +197,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     String roleTitle;
     switch(widget.role) {
       case 'pme': roleTitle = 'PME / Entreprise'; break;
-      case 'citoyen': roleTitle = 'Citoyen'; break;
+      case 'citizen': roleTitle = 'Citoyen'; break;
       case 'ztt': roleTitle = 'Zone de Transit'; break;
       case 'usine': roleTitle = 'Usine'; break;
       case 'mairie': roleTitle = 'Mairie'; break;
@@ -245,7 +244,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(height: 24),
                     
                     // Dynamic Fields
-                    if (widget.role == 'citoyen') ...[
+                    if (widget.role == 'citizen') ...[
                       CustomTextField(
                         controller: _nomCompletController,
                         hintText: 'Nom complet',
@@ -571,11 +570,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           children: [
             _socialButton(
               logoPath: 'asset/google_logo.jpeg',
-              onTap: () => _handleSocialSignIn(OAuthProvider.google),
+              onTap: () => _handleSocialSignIn('Google'),
             ),
             _socialButton(
               logoPath: 'asset/facebook_logo.jpeg',
-              onTap: () => _handleSocialSignIn(OAuthProvider.facebook),
+              onTap: () => _handleSocialSignIn('Facebook'),
             ),
           ],
         ),
@@ -603,19 +602,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 
-  Future<void> _handleSocialSignIn(OAuthProvider provider) async {
-    try {
-      final authRepository = ref.read(authRepositoryProvider);
-      await authRepository.signInWithOAuth(provider);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Échec de la connexion sociale : ${e.toString()}"),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
-    }
+  Future<void> _handleSocialSignIn(String provider) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("L'inscription via $provider sera bientôt disponible."),
+        backgroundColor: AppColors.primary,
+      ),
+    );
   }
 }

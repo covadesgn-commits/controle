@@ -50,7 +50,7 @@ class ProfileSelectionScreen extends StatelessWidget {
                       title: 'Citoyen',
                       icon: Icons.person_outline,
                       isSelected: false,
-                      onTap: () => context.go('/register/citoyen'),
+                      onTap: () => context.go('/register/citizen'),
                     ),
                     RoleCard(
                       title: 'PME',

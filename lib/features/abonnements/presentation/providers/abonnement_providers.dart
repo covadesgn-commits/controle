@@ -7,7 +7,7 @@ import '../../domain/repositories/abonnement_repository.dart';
 import '../../domain/services/payment_service.dart';
 
 final abonnementRepositoryProvider = Provider<AbonnementRepository>((ref) {
-  return SupabaseAbonnementRepository(Supabase.instance.client);
+  return SupabaseAbonnementRepository();
 });
 
 final paymentServiceProvider = Provider<PaymentService>((ref) {

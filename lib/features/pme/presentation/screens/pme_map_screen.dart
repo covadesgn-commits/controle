@@ -231,7 +231,7 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
                     ),
                     child: IconButton(
                       onPressed: () {},
-                      icon: const Icon(FontAwesomeIcons.bell, color: Colors.black, size: 22),
+                      icon: const FaIcon(FontAwesomeIcons.bell, color: Colors.black, size: 22),
                     ),
                   ),
                 ],
