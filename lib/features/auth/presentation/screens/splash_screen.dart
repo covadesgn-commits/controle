@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/services/token_storage_service.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../core/theme/app_colors.dart';
 
@@ -22,10 +22,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       vsync: this,
     )..repeat();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final session = Supabase.instance.client.auth.currentSession;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final token = await TokenStorageService.getToken();
       if (!mounted) return;
-      if (session != null) {
+      if (token != null && token.isNotEmpty) {
         context.go('/');
       }
     });

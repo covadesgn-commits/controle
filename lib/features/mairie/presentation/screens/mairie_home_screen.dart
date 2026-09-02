@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/mairie_providers.dart';
 
@@ -75,7 +75,7 @@ class MairieHomeScreen extends ConsumerWidget {
                     icon: Icons.logout_rounded,
                     highlighted: true,
                     onTap: () async {
-                      await Supabase.instance.client.auth.signOut();
+                      await ref.read(authRepositoryProvider).signOut();
                       if (context.mounted) context.go('/login');
                     },
                   ),

@@ -1,21 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/api_client.dart';
 import '../../shared/models/app_notification.dart';
 
-/// Notifications de l'utilisateur connecté (temps réel Supabase).
-final userNotificationsProvider = StreamProvider<List<AppNotification>>((ref) {
-  final supabase = Supabase.instance.client;
-  final uid = supabase.auth.currentUser?.id;
-  if (uid == null) return Stream.value([]);
-
-  return supabase
-      .from('notifications')
-      .stream(primaryKey: ['id'])
-      .eq('user_id', uid)
-      .order('createdat')
-      .map((list) => list
-          .map((json) => AppNotification.fromJson(json))
-          .toList()
-          .reversed
-          .toList());
+/// Notifications de l'utilisateur connecté via API REST.
+final userNotificationsProvider = StreamProvider<List<AppNotification>>((ref) async* {
+  try {
+    final response = await ApiClient().get('/api/users/notifications');
+    if (response.data['success'] == true && response.data['data'] != null) {
+      final list = response.data['data'] as List;
+      yield list.map((json) => AppNotification.fromJson(json)).toList();
+    } else {
+      yield [];
+    }
+  } catch (_) {
+    yield [];
+  }
 });

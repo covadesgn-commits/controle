@@ -1,21 +1,23 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/services/api_client.dart';
 import '../../domain/models/factory_product.dart';
 import '../../domain/models/available_material.dart';
 import '../../domain/repositories/usine_repository.dart';
 
 class UsineRepositoryImpl implements UsineRepository {
-  final SupabaseClient _supabase;
+  final ApiClient _apiClient = ApiClient();
 
-  UsineRepositoryImpl(this._supabase);
+  UsineRepositoryImpl([dynamic _]);
 
   @override
   Future<List<AvailableMaterial>> getAvailableMaterials() async {
-    final response = await _supabase
-        .from('materials_available')
-        .select('*, users!materials_available_ztt_id_fkey(name, location_address)')
-        .eq('status', 'disponible');
-    
-    return (response as List).map((json) => AvailableMaterial.fromJson(json)).toList();
+    try {
+      final response = await _apiClient.get('/api/factories/materials');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = response.data['data'] as List;
+        return list.map((json) => AvailableMaterial.fromJson(json)).toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   @override
@@ -24,85 +26,58 @@ class UsineRepositoryImpl implements UsineRepository {
     required String factoryId,
     required double amount,
   }) async {
-    // 1. Mise à jour du statut de la matière
-    await _supabase
-        .from('materials_available')
-        .update({
-          'status': 'reserve',
-          'reservedby_factoryid': factoryId,
-          'reservedby_reserveddate': DateTime.now().toIso8601String(),
-        })
-        .eq('id', materialId);
-
-    // 2. Enregistrement du paiement
-    await _supabase
-        .from('payments')
-        .insert({
-          'user_id': factoryId,
-          'type': 'achat_matiere',
-          'amount': amount,
-          'status': 'completed',
-          'purpose': 'Achat de matière première',
-          'relatedentity_type': 'materials_available',
-          'relatedentity_id': materialId,
-        });
+    final response = await _apiClient.post('/api/factories/buy-material', data: {
+      'materialId': materialId,
+      'amount': amount,
+    });
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Échec de l\'achat de matière');
+    }
   }
 
   @override
   Future<void> createProduct(FactoryProduct product) async {
-    await _supabase.from('factory_products').insert(product.toJson());
+    final response = await _apiClient.post('/api/factories/products', data: product.toJson());
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Échec de création du produit');
+    }
   }
 
   @override
   Future<List<FactoryProduct>> getFactoryProducts(String factoryId) async {
-    final response = await _supabase
-        .from('factory_products')
-        .select()
-        .eq('factory_id', factoryId)
-        .order('createdat', ascending: false);
-    
-    return (response as List).map((json) => FactoryProduct.fromJson(json)).toList();
+    try {
+      final response = await _apiClient.get('/api/factories/products');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = response.data['data'] as List;
+        return list.map((json) => FactoryProduct.fromJson(json)).toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   @override
   Future<Map<String, dynamic>> getFactoryStats(String factoryId) async {
     try {
-      final productsResponse = await _supabase
-          .from('factory_products')
-          .select('id')
-          .eq('factory_id', factoryId);
-
-      final purchasesResponse = await _supabase
-          .from('materials_available')
-          .select('id')
-          .eq('reservedby_factoryid', factoryId);
-
-      final availableMaterialsResponse = await _supabase
-          .from('materials_available')
-          .select('id')
-          .eq('status', 'disponible');
-
-      return {
-        'total_products': (productsResponse as List).length,
-        'total_purchases': (purchasesResponse as List).length,
-        'available_materials_count': (availableMaterialsResponse as List).length, 
-      };
-    } catch (e) {
-      return {
-        'total_products': 0,
-        'total_purchases': 0,
-        'available_materials_count': 0,
-      };
-    }
+      final response = await _apiClient.get('/api/factories/stats');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return Map<String, dynamic>.from(response.data['data']);
+      }
+    } catch (_) {}
+    return {
+      'total_products': 0,
+      'total_purchases': 0,
+      'available_materials_count': 0,
+    };
   }
+
   @override
   Future<List<Map<String, dynamic>>> getFactoryOrders(String factoryId) async {
-    final response = await _supabase
-        .from('factory_orders')
-        .select('*, factory_products(name, category, price)')
-        .eq('factory_id', factoryId)
-        .order('createdat', ascending: false);
-
-    return List<Map<String, dynamic>>.from(response);
+    try {
+      final response = await _apiClient.get('/api/factories/orders');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return List<Map<String, dynamic>>.from(response.data['data']);
+      }
+    } catch (_) {}
+    return [];
   }
 }

@@ -82,7 +82,7 @@ class PmeHeader extends ConsumerWidget {
                     icon: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(color: Colors.grey[100], shape: BoxShape.circle),
-                      child: const Icon(
+                      child: const FaIcon(
                         FontAwesomeIcons.bell,
                         color: AppColors.textPrimary,
                         size: 18,
@@ -121,14 +121,14 @@ class PmeHeader extends ConsumerWidget {
               decoration: BoxDecoration(color: Colors.grey[200], shape: BoxShape.circle),
               child: IconButton(
                 onPressed: () {},
-                icon: const Icon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 18),
+                icon: const FaIcon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 18),
               ),
             ),
             error: (_, __) => Container(
               decoration: BoxDecoration(color: Colors.grey[200], shape: BoxShape.circle),
               child: IconButton(
                 onPressed: () {},
-                icon: const Icon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 18),
+                icon: const FaIcon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 18),
               ),
             ),
           ),

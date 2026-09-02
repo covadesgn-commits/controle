@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -33,25 +32,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
       
       if (mounted) context.go('/');
-    } on AuthException catch (e) {
-      if (mounted) {
-        String msg = "Erreur de connexion. Veuillez vérifier vos identifiants.";
-        if (e.message.toLowerCase().contains('invalid login credentials')) {
-          msg = 'Email ou mot de passe incorrect.';
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: AppColors.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ErrorHandler.getErrorMessage(e)),
+            content: Text(e.toString().replaceAll('Exception: ', '')),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -226,11 +211,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           children: [
             _socialButton(
               logoPath: 'asset/google_logo.jpeg',
-              onTap: () => _handleSocialSignIn(OAuthProvider.google),
+              onTap: () => _handleSocialSignIn('Google'),
             ),
             _socialButton(
               logoPath: 'asset/facebook_logo.jpeg',
-              onTap: () => _handleSocialSignIn(OAuthProvider.facebook),
+              onTap: () => _handleSocialSignIn('Facebook'),
             ),
           ],
         ),
@@ -261,19 +246,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Future<void> _handleSocialSignIn(OAuthProvider provider) async {
-    try {
-      final authRepository = ref.read(authRepositoryProvider);
-      await authRepository.signInWithOAuth(provider);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Échec de la connexion sociale : ${e.toString()}"),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
-    }
+  Future<void> _handleSocialSignIn(String provider) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("La connexion via $provider sera bientôt disponible."),
+        backgroundColor: AppColors.primary,
+      ),
+    );
   }
 }

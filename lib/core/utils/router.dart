@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../services/supabase_service.dart';
+import '../services/token_storage_service.dart';
 
 // Auth Screens
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -60,12 +59,12 @@ import '../../features/ztt/presentation/screens/ztt_sorting_form_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
-String _getHomeRouteForRole(User? user) {
-  final role = user?.userMetadata?['role']?.toString().toLowerCase() ?? 'citoyen';
-  if (role == 'mairie') return '/mairie';
-  if (role == 'usine') return '/usine';
-  if (role == 'pme') return '/dashboard-pme';
-  if (role == 'ztt') return '/dashboard-ztt';
+String _getHomeRouteForRole(String? role) {
+  final r = role?.toLowerCase() ?? 'citoyen';
+  if (r == 'mairie') return '/mairie';
+  if (r == 'usine') return '/usine';
+  if (r == 'pme') return '/dashboard-pme';
+  if (r == 'ztt') return '/dashboard-ztt';
   return '/dashboard-citoyen';
 }
 
@@ -73,10 +72,9 @@ final goRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/splash',
   redirect: (BuildContext context, GoRouterState state) {
-    final session = SupabaseService.client.auth.currentSession;
-    final isLoggedIn = session != null;
-    final user = session?.user;
-    final homeRoute = _getHomeRouteForRole(user);
+    final isLoggedIn = TokenStorageService.isLoggedIn;
+    final role = TokenStorageService.userRole;
+    final homeRoute = _getHomeRouteForRole(role);
     
     final isGoingToLogin = state.matchedLocation == '/login';
     final isGoingToRegister = state.matchedLocation.startsWith('/register');
@@ -350,7 +348,7 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/register/:role',
       builder: (context, state) {
-        final role = state.pathParameters['role'] ?? 'citoyen';
+        final role = state.pathParameters['role'] ?? 'citizen';
         return RegisterScreen(role: role);
       },
     ),

@@ -1,40 +1,25 @@
 import 'dart:io';
-
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/services/api_client.dart';
+import 'supabase_citoyen_repository.dart';
 
 final citoyenRepositoryProvider = Provider<CitoyenRepository>((ref) {
-  return CitoyenRepository(Supabase.instance.client);
+  return CitoyenRepository();
 });
 
 class CitoyenRepository {
-  final SupabaseClient _supabase;
+  final ApiClient _apiClient = ApiClient();
 
-  CitoyenRepository(this._supabase);
-
-  // ----- PME Subscriptions (legacy — voir features/abonnements) -----
+  // ----- PME Subscriptions -----
 
   Future<bool> hasActiveSubscription() async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) return false;
-
-    final abonnement = await _supabase
-        .from('abonnements')
-        .select('id')
-        .eq('citoyen_id', userId)
-        .eq('statut', 'active')
-        .maybeSingle();
-
-    if (abonnement != null) return true;
-
-    final legacy = await _supabase
-        .from('citizen_subscriptions')
-        .select('id')
-        .eq('citizen_id', userId)
-        .eq('status', 'active')
-        .maybeSingle();
-
-    return legacy != null;
+    try {
+      final response = await _apiClient.get('/api/abonnements/active');
+      return response.data['success'] == true && response.data['data'] != null;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> subscribeToPME(String pmeId) async {
@@ -57,201 +42,122 @@ class CitoyenRepository {
     String? quartier,
     String priority = 'moyenne',
   }) async {
-    try {
-      final userId = _supabase.auth.currentUser?.id;
-      if (userId == null) throw Exception('Utilisateur non connecté');
+    final formData = FormData.fromMap({
+      'category': category.toLowerCase(),
+      'size': size.toLowerCase(),
+      'description': description,
+      'latitude': lat,
+      'longitude': lng,
+      'address': address,
+      if (commune != null) 'commune': commune,
+      if (quartier != null) 'quartier': quartier,
+      'priority': priority,
+      'photos': await MultipartFile.fromFile(
+        imageFile.path,
+        filename: imageFile.path.split('/').last,
+      ),
+    });
 
-      // 1. Find assigned PME (Active subscription — abonnements ou legacy)
-      var subscription = await _supabase
-          .from('abonnements')
-          .select('pme_id')
-          .eq('citoyen_id', userId)
-          .eq('statut', 'active')
-          .maybeSingle();
-
-      subscription ??= await _supabase
-          .from('citizen_subscriptions')
-          .select('pme_id')
-          .eq('citizen_id', userId)
-          .eq('status', 'active')
-          .maybeSingle();
-      
-      final assignedPmeId = subscription?['pme_id'];
-
-      // 2. Upload the image to Supabase Storage
-      final fileExt = imageFile.path.split('.').last;
-      final fileName = '${DateTime.now().millisecondsSinceEpoch}.$fileExt';
-      final filePath = 'reports/$userId/$fileName';
-
-      try {
-        await _supabase.storage.from('reports_images').upload(filePath, imageFile);
-      } catch (storageError) {
-        throw Exception('Échec de l\'envoi de l\'image : $storageError (vérifiez si le bucket "reports_images" existe)');
-      }
-
-      final photoUrl = _supabase.storage.from('reports_images').getPublicUrl(filePath);
-
-      // 3. Insert the report into the database
-      final dbSize = size.toLowerCase(); 
-
-      try {
-        await _supabase.from('citizen_reports').insert({
-          'citizen_id': userId,
-          'category': category.toLowerCase(),
-          'size': dbSize,
-          'description': description,
-          'photos': [photoUrl],
-          'location_coordinates_lat': lat,
-          'location_coordinates_lng': lng,
-          'location_address': address,
-          'location_commune': commune,
-          'location_quartier': quartier,
-          'priority': priority,
-          'status': 'reçu',
-          'assignedpmeid': assignedPmeId,
-        });
-      } catch (dbError) {
-        throw Exception('Erreur d\'enregistrement en base : $dbError');
-      }
-    } catch (e) {
-      rethrow;
+    final response = await _apiClient.post('/api/reports', data: formData);
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Erreur d\'enregistrement du signalement');
     }
   }
 
   // ----- Recent Actions -----
 
   Future<List<Map<String, dynamic>>> getRecentReports() async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) throw Exception('Utilisateur non connecté');
-
-    final response = await _supabase
-        .from('citizen_reports')
-        .select()
-        .eq('citizen_id', userId)
-        .order('createdat', ascending: false)
-        .limit(5);
-
-    return List<Map<String, dynamic>>.from(response);
+    try {
+      final response = await _apiClient.get('/api/reports/my-reports');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = List<Map<String, dynamic>>.from(response.data['data']);
+        list.sort((a, b) => (b['createdAt'] ?? '').compareTo(a['createdAt'] ?? ''));
+        return list.take(5).toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   Future<List<Map<String, dynamic>>> getRecentSubscriptions() async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) throw Exception('Utilisateur non connecté');
-
-    final response = await _supabase
-        .from('abonnements')
-        .select('''
-          id,
-          statut,
-          created_at,
-          pme_id,
-          users!abonnements_pme_id_fkey(name)
-        ''')
-        .eq('citoyen_id', userId)
-        .order('created_at', ascending: false)
-        .limit(5);
-
-    return List<Map<String, dynamic>>.from(response);
+    try {
+      final response = await _apiClient.get('/api/abonnements/my-subscriptions');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = List<Map<String, dynamic>>.from(response.data['data']);
+        return list.take(5).toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   // --- Marketplace ---
 
   Future<List<Map<String, dynamic>>> getProducts() async {
-    final response = await _supabase
-        .from('factory_products')
-        .select()
-        .eq('ispublished', true)
-        .order('createdat', ascending: false);
-    
-    // Map the DB fields to the expected UI fields
-    return (response as List).map((p) {
-      final images = p['images'] as List?;
-      return {
-        'category': p['category'] ?? 'Général',
-        'title': p['name'] ?? 'Sans nom',
-        'price': '${p['price']} ${p['currency'] ?? 'GNF'}',
-        'image': (images != null && images.isNotEmpty) ? images[0] : null,
-      };
-    }).toList();
+    try {
+      final response = await _apiClient.get('/api/factories/products');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = response.data['data'] as List;
+        return list.map((p) {
+          final images = p['images'] as List?;
+          return {
+            'category': p['category'] ?? 'Général',
+            'title': p['name'] ?? p['title'] ?? 'Sans nom',
+            'price': '${p['price']} ${p['currency'] ?? 'GNF'}',
+            'image': (images != null && images.isNotEmpty) ? images[0] : null,
+          };
+        }).toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   // --- Profile Stats ---
 
   Future<int> getReportCount() async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) return 0;
-
-    final response = await _supabase
-        .from('citizen_reports')
-        .select('id')
-        .eq('citizen_id', userId);
-    
-    return response.length;
+    try {
+      final response = await _apiClient.get('/api/reports/my-reports');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return (response.data['data'] as List).length;
+      }
+    } catch (_) {}
+    return 0;
   }
 
   Future<String?> getActivePMESubscription() async {
-    final userId = _supabase.auth.currentUser?.id;
-    if (userId == null) return null;
-
-    var response = await _supabase
-        .from('abonnements')
-        .select('users!abonnements_pme_id_fkey(name)')
-        .eq('citoyen_id', userId)
-        .eq('statut', 'active')
-        .maybeSingle();
-
-    response ??= await _supabase
-        .from('citizen_subscriptions')
-        .select('users!pme_id(name)')
-        .eq('citizen_id', userId)
-        .eq('status', 'active')
-        .maybeSingle();
-    
-    if (response == null) return null;
-    
-    final usersData = response['users'] ?? response['users!pme_id'] ?? response['users!abonnements_pme_id_fkey'];
-    if (usersData != null) {
-      if (usersData is Map) {
-        return usersData['name'] as String?;
-      } else if (usersData is List && usersData.isNotEmpty) {
-        final first = usersData[0];
-        if (first is Map) {
-          return first['name'] as String?;
+    try {
+      final response = await _apiClient.get('/api/abonnements/active');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final sub = response.data['data'];
+        final pme = sub['pme'];
+        if (pme != null) {
+          if (pme is Map) {
+            final pmeInfo = pme['pmeInfo'];
+            if (pmeInfo != null && pmeInfo['businessName'] != null) {
+              return pmeInfo['businessName'].toString();
+            }
+            return (pme['name'] ?? pme['businessName'] ?? '').toString();
+          }
         }
       }
-    }
+    } catch (_) {}
     return null;
   }
 
   Future<Map<String, dynamic>?> getProfile() async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return null;
-
-    // 1. Try to get from public.users table
     try {
-      final response = await _supabase
-          .from('users')
-          .select('name, email, phone, location_commune, location_quartier, location_address')
-          .eq('id', user.id)
-          .maybeSingle();
-      
-      if (response != null && response['name'] != null) {
-        return response;
+      final response = await _apiClient.get('/api/auth/me');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final u = response.data['data'];
+        final loc = u['location'] as Map<String, dynamic>? ?? {};
+        return {
+          'name': u['name'],
+          'email': u['email'],
+          'phone': u['phone'],
+          'location_commune': loc['commune'],
+          'location_quartier': loc['quartier'],
+          'location_address': loc['address'],
+        };
       }
-    } catch (_) {
-      // Table might not exist or user not in it
-    }
-
-    // 2. Fallback to auth metadata
-    final metadata = user.userMetadata;
-    if (metadata != null) {
-      return {
-        'name': metadata['full_name'] ?? metadata['first_name'] ?? metadata['name'],
-        'email': user.email,
-        'phone': metadata['contact_phone'] ?? user.phone,
-      };
-    }
-    
+    } catch (_) {}
     return null;
   }
 }

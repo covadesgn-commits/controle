@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
-import 'core/services/supabase_service.dart'; 
+import 'core/services/token_storage_service.dart'; 
 import 'core/utils/router.dart';
 import 'core/constants/app_constants.dart';  
 import 'package:intl/date_symbol_data_local.dart';
@@ -29,7 +29,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
 
   Future<void> _bootstrap() async {
     await dotenv.load(fileName: ".env");
-    await SupabaseService.initialize();
+    await TokenStorageService.init();
     // Locale data is useful but not required to render first frame.
     await initializeDateFormatting('fr_FR', null);
   }

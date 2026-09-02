@@ -137,7 +137,7 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
           ),
           IconButton(
             onPressed: () {},
-            icon: Icon(FontAwesomeIcons.bell, color: AppColors.getTextPrimaryColor(context), size: 20),
+            icon: FaIcon(FontAwesomeIcons.bell, color: AppColors.getTextPrimaryColor(context), size: 20),
           ),
         ],
       ),

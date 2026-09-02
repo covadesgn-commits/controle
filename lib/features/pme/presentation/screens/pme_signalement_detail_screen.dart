@@ -24,7 +24,7 @@ class PmeSignalementDetailScreen extends StatelessWidget {
         actions: [
           IconButton(
             onPressed: () => context.push('/pme_notifications'),
-            icon: const Icon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 20),
+            icon: const FaIcon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 20),
           )
         ],
         // GoRouter usually sets leading automatically if nested, but here we enforce nothing 
