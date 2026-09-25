@@ -24,7 +24,6 @@ class ZttProfilScreen extends ConsumerWidget {
       body: userProfileAsync.when(
         data: (profile) {
           final String name = profile['name'] ?? 'Zone de Transit';
-          final String email = profile['email'] ?? 'Non renseigné';
           final String phone = profile['phone'] ?? 'Non renseigné';
           final String address = profile['location_address'] ?? 'Conakry, Guinée';
           final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'Z';
@@ -116,8 +115,6 @@ class ZttProfilScreen extends ConsumerWidget {
                       const SizedBox(height: 32),
                       const Divider(height: 1),
                       const SizedBox(height: 32),
-                      _buildProfileDetailRow(context, Icons.email_outlined, email, label: "Email"),
-                      const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.phone_android_rounded, phone, label: "Contact"),
                       const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.location_on_outlined, address, label: "Ville"),

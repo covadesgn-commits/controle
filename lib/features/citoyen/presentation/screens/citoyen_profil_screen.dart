@@ -88,9 +88,11 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
     return userProfileAsync.when(
       data: (profile) {
         final String name = profile?['name'] ?? 'Utilisateur';
-        final String email = profile?['email'] ?? 'Non renseigné';
         final String phone = profile?['phone'] ?? 'Non renseigné';
-        const String city = 'Conakry, Guinée'; 
+        final location = profile?['location'] as Map<String, dynamic>?;
+        final city = location?['city'] ?? profile?['city'] ?? 'Guinée';
+        final commune = location?['commune'] ?? profile?['commune'] ?? '';
+        final locationDisplay = commune.isNotEmpty ? '$commune, $city' : city;
         final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
 
         return Scaffold(
@@ -130,7 +132,7 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                             height: 72,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [AppColors.primary, Color(0xFFEF5350)],
+                                colors: AppColors.brandGradient,
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
@@ -192,11 +194,9 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                       const SizedBox(height: 32),
                       const Divider(height: 1),
                       const SizedBox(height: 32),
-                      _buildProfileDetailRow(context, Icons.email_outlined, email, label: "Email"),
-                      const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.phone_android_rounded, phone, label: "Contact"),
                       const SizedBox(height: 18),
-                      _buildProfileDetailRow(context, Icons.location_on_outlined, city, label: "Ville"),
+                      _buildProfileDetailRow(context, Icons.location_on_outlined, locationDisplay, label: "Localisation"),
                     ],
                   ),
                 ),

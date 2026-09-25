@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../providers/citoyen_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 
@@ -134,6 +135,10 @@ class CitoyenMarketplaceScreen extends ConsumerWidget {
                         title: product['title'] as String,
                         price: product['price'] as String,
                         imagePath: product['image'] as String?,
+                        isOnPromo: product['isOnPromo'] == true,
+                        promoDiscount: (product['promoDiscount'] as num?)?.toDouble() ?? 0.0,
+                        promoPrice: (product['promoPrice'] as num?)?.toDouble() ?? 0.0,
+                        rawPrice: (product['rawPrice'] as num?)?.toDouble() ?? 0.0,
                       );
                     },
                   );
@@ -171,21 +176,37 @@ class _ProductCard extends StatelessWidget {
   final String title;
   final String price;
   final String? imagePath;
+  final bool isOnPromo;
+  final double promoDiscount;
+  final double promoPrice;
+  final double rawPrice;
 
   const _ProductCard({
     required this.category,
     required this.title,
     required this.price,
     this.imagePath,
+    this.isOnPromo = false,
+    this.promoDiscount = 0.0,
+    this.promoPrice = 0.0,
+    this.rawPrice = 0.0,
   });
 
   @override
   Widget build(BuildContext context) {
+    final currencyFormat = NumberFormat('#,###', 'fr_FR');
+    final effectivePriceStr = isOnPromo && promoPrice > 0
+        ? '${currencyFormat.format(promoPrice)} GNF'
+        : price;
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.getSurfaceColor(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.getBorderColor(context)),
+        border: Border.all(
+          color: isOnPromo ? Colors.orange.shade300 : AppColors.getBorderColor(context),
+          width: isOnPromo ? 1.5 : 1.0,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -202,10 +223,10 @@ class _ProductCard extends StatelessWidget {
             child: Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                   child: Container(
                     width: double.infinity,
-                    color: AppColors.getBackgroundColor(context), // Subtle base for images
+                    color: AppColors.getBackgroundColor(context),
                     child: imagePath != null
                         ? (imagePath!.startsWith('http')
                             ? Image.network(
@@ -214,7 +235,7 @@ class _ProductCard extends StatelessWidget {
                                 height: double.infinity,
                                 width: double.infinity,
                                 errorBuilder: (context, error, stackTrace) => 
-                                  Icon(Icons.image_outlined, color: AppColors.textHint, size: 40),
+                                  const Icon(Icons.image_outlined, color: AppColors.textHint, size: 40),
                               )
                             : Image.asset(
                                 imagePath!,
@@ -222,11 +243,40 @@ class _ProductCard extends StatelessWidget {
                                 height: double.infinity,
                                 width: double.infinity,
                                 errorBuilder: (context, error, stackTrace) => 
-                                  Icon(Icons.image_outlined, color: AppColors.textHint, size: 40),
+                                  const Icon(Icons.image_outlined, color: AppColors.textHint, size: 40),
                               ))
-                        : Icon(Icons.image_outlined, color: AppColors.textHint, size: 40),
+                        : const Icon(Icons.shopping_bag_outlined, color: AppColors.primary, size: 40),
                   ),
                 ),
+                if (isOnPromo)
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF9800), Color(0xFFE65100)],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        promoDiscount > 0 ? '-${promoDiscount.toInt()}%' : 'PROMO',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 8,
                   right: 8,
@@ -258,27 +308,46 @@ class _ProductCard extends StatelessWidget {
                     letterSpacing: 1.1,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     color: AppColors.getTextPrimaryColor(context),
                     fontWeight: FontWeight.w700,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      price,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.getTextPrimaryColor(context),
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (isOnPromo && promoPrice > 0) ...[
+                            Text(
+                              price,
+                              style: TextStyle(
+                                fontSize: 10,
+                                decoration: TextDecoration.lineThrough,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          ],
+                          Text(
+                            effectivePriceStr,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: isOnPromo ? const Color(0xFFE65100) : AppColors.getTextPrimaryColor(context),
+                              fontWeight: FontWeight.bold,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
                     ),
                     Container(

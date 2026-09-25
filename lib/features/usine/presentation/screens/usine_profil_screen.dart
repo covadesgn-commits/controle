@@ -16,7 +16,6 @@ class UsineProfilScreen extends ConsumerWidget {
     return profileAsync.when(
       data: (profile) {
         final String name = profile['name'] ?? 'Responsable Usine';
-        final String email = profile['email'] ?? 'Non renseigné';
         final String phone = profile['phone'] ?? 'Non renseigné';
         final factoryInfo = profile['factory_info'];
         final String factoryName = factoryInfo?['factoryname'] ?? 'Usine sans nom';
@@ -68,7 +67,7 @@ class UsineProfilScreen extends ConsumerWidget {
                             height: 72,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [AppColors.primary, Color(0xFFEF5350)],
+                                colors: AppColors.brandGradient,
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
@@ -133,8 +132,6 @@ class UsineProfilScreen extends ConsumerWidget {
                       _buildProfileDetailRow(context, Icons.factory_outlined, factoryName, label: "Établissement"),
                       const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.category_outlined, industryType, label: "Secteur"),
-                      const SizedBox(height: 18),
-                      _buildProfileDetailRow(context, Icons.email_outlined, email, label: "Email"),
                       const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.phone_android_rounded, phone, label: "Contact"),
                       const SizedBox(height: 18),

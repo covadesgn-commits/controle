@@ -1,8 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ErrorHandler {
-  /// Maps a technical error to a user-friendly message.
+  /// Maps a technical error to a clear, user-friendly French message.
   static String getErrorMessage(dynamic error) {
+    if (error is DioException) {
+      return _handleDioException(error);
+    }
+
     if (error is AuthException) {
       return _handleAuthException(error);
     }
@@ -24,15 +29,60 @@ class ErrorHandler {
       return 'Cette adresse email est déjà utilisée.';
     }
 
-    if (errorString.contains('network') || errorString.contains('connection')) {
-      return 'Problème de connexion internet. Veuillez réessayer.';
+    if (errorString.contains('network') || errorString.contains('connection') || errorString.contains('socketexception')) {
+      return 'Problème de connexion au serveur CoVaDeS. Veuillez vérifier votre réseau.';
     }
 
     if (errorString.contains('timeout')) {
       return 'Le délai d\'attente est dépassé. Veuillez réessayer.';
     }
 
-    return 'Une erreur inattendue est survenue. Veuillez réessayer.';
+    return 'Une erreur est survenue. Veuillez réessayer.';
+  }
+
+  static String _handleDioException(DioException e) {
+    // 1. Check if backend returned a clean JSON message { message: '...' }
+    if (e.response != null && e.response?.data is Map) {
+      final data = e.response?.data as Map;
+      if (data['message'] != null && data['message'].toString().isNotEmpty) {
+        final serverMsg = data['message'].toString();
+        if (serverMsg.toLowerCase().contains('invalid credentials')) {
+          return 'Email / Nom d\'utilisateur ou mot de passe incorrect.';
+        }
+        return serverMsg;
+      }
+    }
+
+    // 2. Map status codes
+    final statusCode = e.response?.statusCode;
+    if (statusCode == 400) {
+      return 'Données saisies invalides. Veuillez vérifier votre formulaire.';
+    }
+    if (statusCode == 401) {
+      return 'Identifiants incorrects ou session expirée.';
+    }
+    if (statusCode == 403) {
+      return 'Vous n\'avez pas l\'autorisation d\'effectuer cette action.';
+    }
+    if (statusCode == 404) {
+      return 'Information demandée introuvable.';
+    }
+    if (statusCode == 500 || statusCode == 502 || statusCode == 503) {
+      return 'Le serveur CoVaDeS rencontre un problème temporaire. Veuillez réessayer.';
+    }
+
+    // 3. Network or connection errors
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
+        e.type == DioExceptionType.receiveTimeout) {
+      return 'Le serveur ne répond pas. Vérifiez votre connexion internet.';
+    }
+
+    if (e.type == DioExceptionType.connectionError) {
+      return 'Impossible de se connecter au serveur backend.';
+    }
+
+    return 'Une erreur de communication est survenue.';
   }
 
   static String _handleAuthException(AuthException e) {
@@ -61,7 +111,7 @@ class ErrorHandler {
       return 'Ce numéro de téléphone est déjà utilisé.';
     }
 
-    return e.message; // Return original if not specifically mapped
+    return e.message;
   }
 
   static String _handlePostgrestException(PostgrestException e) {
@@ -71,6 +121,6 @@ class ErrorHandler {
       return 'Ce numéro de téléphone est déjà utilisé.';
     }
 
-    return 'Impossible de charger les informations. Veuillez vérifier votre connexion ou réessayer plus tard.';
+    return 'Impossible de charger les informations. Veuillez vérifier votre connexion.';
   }
 }

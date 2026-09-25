@@ -70,6 +70,35 @@ class MairieRepository {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getZttsInCommune() async {
+    try {
+      final response = await _apiClient.get('/api/mairie/ztts');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return List<Map<String, dynamic>>.from(response.data['data']);
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<void> validateZtt(String zttId, {required bool approved}) async {
+    final response = await _apiClient.put('/api/mairie/ztts/$zttId/validate', data: {
+      'approved': approved,
+    });
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Échec de validation ZTT');
+    }
+  }
+
+  Future<Map<String, dynamic>> getGlobalStats() async {
+    try {
+      final response = await _apiClient.get('/api/mairie/stats');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return Map<String, dynamic>.from(response.data['data']);
+      }
+    } catch (_) {}
+    return {};
+  }
+
   Future<void> assignZone(String pmeId, String zoneId) async {
     final response = await _apiClient.put('/api/mairie/pmes/$pmeId/zone', data: {
       'zoneId': zoneId,

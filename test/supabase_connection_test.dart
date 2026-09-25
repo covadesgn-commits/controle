@@ -3,8 +3,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'dart:io';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 void main() {
   test('Supabase Client instances correctly with env variables', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+
     // Load env variables
     dotenv.testLoad(fileInput: File('.env').readAsStringSync());
     

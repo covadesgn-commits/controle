@@ -18,16 +18,19 @@ class AppNotification {
   });
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
-    final createdRaw = json['createdat'] ?? json['created_at'] ?? json['createdAt'];
+    final createdRaw = json['createdAt'] ?? json['created_at'] ?? json['createdat'];
+    final rawUser = json['user'] ?? json['user_id'] ?? json['userId'];
+    final userId = rawUser is Map ? (rawUser['_id'] ?? rawUser['id'] ?? '').toString() : (rawUser ?? '').toString();
+    
     return AppNotification(
-      id: json['id'].toString(),
-      userId: json['user_id'] as String,
-      title: json['title'] as String,
-      message: json['message'] as String,
-      type: json['type'] as String,
-      isRead: json['isread'] as bool? ?? json['is_read'] as bool? ?? false,
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      userId: userId,
+      title: json['title'] as String? ?? 'Notification',
+      message: json['message'] as String? ?? '',
+      type: json['type'] as String? ?? 'other',
+      isRead: json['isRead'] as bool? ?? json['is_read'] as bool? ?? json['isread'] as bool? ?? false,
       createdAt: createdRaw != null
-          ? DateTime.tryParse(createdRaw as String) ?? DateTime.now()
+          ? (DateTime.tryParse(createdRaw.toString()) ?? DateTime.now())
           : DateTime.now(),
     );
   }

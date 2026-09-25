@@ -13,20 +13,18 @@ class SupabaseAbonnementRepository implements AbonnementRepository {
     String? quartier,
     String? administrativeAddress,
   }) async {
-    try {
-      final response = await _apiClient.get(
-        '/api/abonnements/available',
-        queryParameters: {
-          'commune': commune,
-          if (quartier != null) 'quartier': quartier,
-        },
-      );
+    final response = await _apiClient.get(
+      '/api/abonnements/available',
+      queryParameters: {
+        'commune': commune,
+        if (quartier != null) 'quartier': quartier,
+      },
+    );
 
-      if (response.data['success'] == true && response.data['data'] != null) {
-        final list = List<Map<String, dynamic>>.from(response.data['data']);
-        return list;
-      }
-    } catch (_) {}
+    if (response.data['success'] == true && response.data['data'] != null) {
+      final list = List<Map<String, dynamic>>.from(response.data['data']);
+      return list;
+    }
     return [];
   }
 
@@ -111,6 +109,34 @@ class SupabaseAbonnementRepository implements AbonnementRepository {
         throw NoActiveSubscriptionException();
       }
       rethrow;
+    }
+  }
+
+  Future<void> sendPrestationRequest({
+    required String pmeId,
+    required String eventType,
+    required String wasteType,
+    required String peopleCount,
+    required String city,
+    required String commune,
+    String? notes,
+  }) async {
+    final response = await _apiClient.post(
+      '/api/abonnements/prestation-request',
+      data: {
+        'pmeId': pmeId,
+        'eventType': eventType,
+        'wasteType': wasteType,
+        'peopleCount': peopleCount,
+        'location': {
+          'city': city,
+          'commune': commune,
+        },
+        'notes': notes,
+      },
+    );
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Échec de l\'envoi de la demande');
     }
   }
 }

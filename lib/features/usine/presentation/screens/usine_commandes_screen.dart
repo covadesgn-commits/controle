@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../providers/usine_providers.dart';
 import '../widgets/order_card.dart';
 
@@ -16,19 +17,18 @@ class UsineCommandesScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Commandes',
+          'Commandes Reçues',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         centerTitle: false,
-        actions: [
-          IconButton(
-            onPressed: () => context.push('/usine/notifications'),
-            icon: const Icon(Icons.notifications_outlined),
+        actions: const [
+          NotificationBadgeIcon(
+            targetRoute: '/usine/notifications',
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(

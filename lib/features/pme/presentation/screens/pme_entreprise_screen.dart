@@ -16,7 +16,6 @@ class PmeEntrepriseScreen extends ConsumerWidget {
     return profileAsync.when(
       data: (profile) {
         final String name = profile?.businessName ?? 'Mon Entreprise';
-        final String email = profile?.email ?? 'Non renseigné';
         final String phone = profile?.phone ?? 'Non renseigné';
         final String address = profile?.locationAddress ?? 'Adresse non renseignée';
         final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'E';
@@ -57,7 +56,7 @@ class PmeEntrepriseScreen extends ConsumerWidget {
                             width: 72,
                             height: 72,
                             decoration: const BoxDecoration(
-                              color: AppColors.primary, // Exactement le rouge, pas de dégradé, pas de shadow
+                              color: AppColors.primary, // Vert naturel officiel CoVaDeS (#538D22)
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
@@ -109,8 +108,6 @@ class PmeEntrepriseScreen extends ConsumerWidget {
                       const SizedBox(height: 32),
                       const Divider(height: 1),
                       const SizedBox(height: 32),
-                      _buildProfileDetailRow(context, Icons.email_outlined, email, label: "Email"),
-                      const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.phone_android_rounded, phone, label: "Contact"),
                       const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.location_on_outlined, address, label: "Adresse"),

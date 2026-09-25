@@ -20,11 +20,12 @@ class _MairieStatsScreenState extends ConsumerState<MairieStatsScreen> {
     final totalAsync = ref.watch(mairieTotalReportsCountProvider);
     final resolvedAsync = ref.watch(mairieResolvedReportsCountProvider);
     final pendingAsync = ref.watch(mairiePendingReportsCountProvider);
+    final globalStatsAsync = ref.watch(mairieGlobalStatsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Statistiques', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+        title: const Text('Statistiques & Écosystème', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
@@ -35,7 +36,27 @@ class _MairieStatsScreenState extends ConsumerState<MairieStatsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildPeriodFilter(),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+            const Text(
+              'Écosystème & Économie Circulaire',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildEcosystemOverview(globalStatsAsync),
+            const SizedBox(height: 28),
+            const Text(
+              'Signalements Citoyens',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 12),
             _buildKeyMetrics(totalAsync, resolvedAsync, pendingAsync),
             const SizedBox(height: 32),
             const Text(
@@ -100,6 +121,70 @@ class _MairieStatsScreenState extends ConsumerState<MairieStatsScreen> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildEcosystemOverview(AsyncValue<Map<String, dynamic>> globalStatsAsync) {
+    return globalStatsAsync.when(
+      data: (stats) {
+        final factoriesCount = stats['factoriesCount'] ?? 0;
+        final totalZttWeightTons = (stats['totalZttWeightTons'] as num?)?.toDouble() ?? 0.0;
+        final totalRecycledTons = (stats['totalRecycledTons'] as num?)?.toDouble() ?? 0.0;
+        final recyclingRate = (stats['recyclingRate'] as num?)?.toDouble() ?? 0.0;
+        final zttsCount = stats['zttsCount'] ?? 0;
+
+        return Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: StatCard(
+                    title: 'Usines Partenaires',
+                    value: '$factoriesCount inscrite${factoriesCount > 1 ? 's' : ''}',
+                    icon: Icons.factory_outlined,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: StatCard(
+                    title: 'Centres ZTT',
+                    value: '$zttsCount centre${zttsCount > 1 ? 's' : ''}',
+                    icon: Icons.recycling_outlined,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: StatCard(
+                    title: 'Déchets Triés (ZTT)',
+                    value: '${totalZttWeightTons.toStringAsFixed(1)} T',
+                    icon: Icons.scale_outlined,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: StatCard(
+                    title: 'Matières Recyclées',
+                    value: '${totalRecycledTons.toStringAsFixed(1)} T',
+                    icon: Icons.transform_outlined,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            StatCard(
+              title: 'Taux de Recyclage Global',
+              value: '$recyclingRate%',
+              icon: Icons.eco_outlined,
+            ),
+          ],
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      error: (_, __) => const SizedBox.shrink(),
     );
   }
 

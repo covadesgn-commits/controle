@@ -47,11 +47,18 @@ class NodeAuthRepository implements AuthRepository {
     required String password,
     Map<String, dynamic>? metadata,
   }) async {
-    final name = metadata?['name'] ?? metadata?['full_name'] ?? email.split('@').first;
+    final name = metadata?['name'] ?? 
+                 metadata?['full_name'] ?? 
+                 metadata?['business_name'] ?? 
+                 metadata?['center_name'] ?? 
+                 metadata?['factory_name'] ?? 
+                 email.split('@').first;
     final phone = metadata?['phone'] ?? metadata?['contact_phone'] ?? '0000000000';
     final role = metadata?['role'] ?? 'citizen';
-    final commune = metadata?['location_commune'] ?? metadata?['commune'] ?? '';
-    final quartier = metadata?['location_address'] ?? metadata?['quartier'] ?? '';
+    final city = metadata?['location_city'] ?? metadata?['city'] ?? 'Conakry';
+    final commune = metadata?['location_commune'] ?? metadata?['commune'] ?? 'Kaloum';
+    final quartier = metadata?['location_quartier'] ?? metadata?['quartier'] ?? '';
+    final address = metadata?['location_address'] ?? (quartier.isNotEmpty ? '$quartier, $commune' : commune);
 
     final payload = {
       ...(metadata ?? {}),
@@ -61,16 +68,24 @@ class NodeAuthRepository implements AuthRepository {
       'phone': phone,
       'role': role,
       'location': {
+        'city': city,
         'commune': commune,
         'quartier': quartier,
-        'address': quartier.isNotEmpty ? '$quartier, $commune' : commune
+        'address': address
       }
     };
 
     final response = await _apiClient.post('/api/auth/register', data: payload);
     if (response.data['success'] == true) {
-      // Automatic login after registration
-      return await signIn(email: email, password: password);
+      if (role == 'pme') {
+        // PMEs require Mairie validation before active login
+        return null;
+      }
+      try {
+        return await signIn(email: email, password: password);
+      } catch (_) {
+        return null;
+      }
     }
     throw Exception(response.data['message'] ?? 'Erreur d\'inscription');
   }
