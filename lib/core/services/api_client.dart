@@ -1,8 +1,7 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'token_storage_service.dart';
+import '../config/api_config.dart';
 
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
@@ -41,19 +40,11 @@ class ApiClient {
   }
 
   String _getBaseUrl() {
-    final envUrl = dotenv.env['BACKEND_URL'];
-    final isAndroid = !kIsWeb && Platform.isAndroid;
-    if (envUrl != null && envUrl.isNotEmpty) {
-      if (!isAndroid && envUrl.contains('10.0.2.2')) {
-        return envUrl.replaceAll('10.0.2.2', 'localhost');
-      }
-      return envUrl;
+    final url = ApiConfig.baseUrl;
+    if (kDebugMode) {
+      print('🌐 ApiClient Base URL: $url');
     }
-    // Fallback based on platform
-    if (isAndroid) {
-      return 'http://10.0.2.2:5000';
-    }
-    return 'http://localhost:5000';
+    return url;
   }
 
   Dio get dio => _dio;

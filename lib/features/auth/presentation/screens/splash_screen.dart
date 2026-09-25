@@ -67,27 +67,27 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                           alignment: Alignment.center,
                           children: [
                             Image.asset(
-                              'asset/poubelle.png',
-                              width: 90,
+                              'asset/logoPoubelleSA.png',
+                              width: 170,
+                              height: 170,
                               fit: BoxFit.contain,
                             ),
                             RotationTransition(
                               turns: _controller,
                               child: Image.asset(
-                                'asset/imgfleche.png',
-                                width: 160,
-                                height: 160,
+                                'asset/logoFlecheSA.png',
+                                width: 170,
+                                height: 170,
                                 fit: BoxFit.contain,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
                         Transform.translate(
-                          offset: const Offset(0, -60),
+                          offset: const Offset(0, -6),
                           child: Image.asset(
-                            'asset/covades.png',
-                            width: 200,
+                            'asset/logoNameSA.png',
+                            width: 210,
                             fit: BoxFit.contain,
                           ),
                         ),

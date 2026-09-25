@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../../domain/models/pme_models.dart';
 import '../providers/pme_providers.dart';
 
@@ -14,41 +16,31 @@ class PmeHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
-  bool _isBalanceVisible = false;
-  final _dateFormat = DateFormat('dd/MM/yyyy HH:mm');
+  int _selectedDayIndex = DateTime.now().weekday - 1; // 0: Lundi, 6: Dimanche
+  final Set<String> _completedClientCollections = {};
+
+  final List<String> _weekDays = [
+    'Lundi',
+    'Mardi',
+    'Mercredi',
+    'Jeudi',
+    'Vendredi',
+    'Samedi',
+    'Dimanche',
+  ];
+
+  Future<void> _makePhoneCall(String phone) async {
+    final uri = Uri.parse('tel:$phone');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final reportsStreamAsync = ref.watch(pmeReportsStreamProvider);
+    final reportsAsync = ref.watch(wasteReportsProvider);
     final statsAsync = ref.watch(pmeStatsProvider);
-    final paymentHistoryAsync = ref.watch(pmePaymentHistoryProvider);
-
-    ref.listen(pmeReportsStreamProvider, (previous, next) {
-      if (next.hasValue && previous?.hasValue == true) {
-        if (next.value!.length > (previous?.value?.length ?? 0)) {
-          _showSnack('Nouveau signalement reçu !', Icons.notifications_active);
-        }
-      }
-    });
-
-    ref.listen(pmeSubscriptionsStreamProvider, (previous, next) {
-      if (next.hasValue && previous?.hasValue == true) {
-        if (next.value!.length > (previous?.value?.length ?? 0)) {
-          ref.invalidate(pmeStatsProvider);
-          _showSnack('Nouvel abonnement citoyen !', Icons.person_add);
-        }
-      }
-    });
-
-    ref.listen(pmePaiementsStreamProvider, (previous, next) {
-      if (next.hasValue && previous?.hasValue == true) {
-        if (next.value!.length > (previous?.value?.length ?? 0)) {
-          ref.invalidate(pmeStatsProvider);
-          ref.invalidate(pmePaymentHistoryProvider);
-          _showSnack('Nouveau paiement reçu !', Icons.payments);
-        }
-      }
-    });
+    final clientsAsync = ref.watch(pmeClientsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
@@ -57,31 +49,64 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
           children: [
             _buildHeader(),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 10),
-                    _buildBalanceCard(statsAsync),
-                    const SizedBox(height: 28),
-                    _buildSectionTitle('Revenus'),
-                    const SizedBox(height: 12),
-                    _buildRevenueGrid(statsAsync),
-                    const SizedBox(height: 28),
-                    _buildSectionTitle('Abonnés'),
-                    const SizedBox(height: 12),
-                    _buildSubscribersGrid(statsAsync),
-                    const SizedBox(height: 28),
-                    _buildSectionTitle('Historique des paiements'),
-                    const SizedBox(height: 12),
-                    _buildPaymentHistory(paymentHistoryAsync),
-                    const SizedBox(height: 28),
-                    _buildSectionTitle('Activités récentes'),
-                    const SizedBox(height: 12),
-                    _buildRecentActivities(reportsStreamAsync),
-                    const SizedBox(height: 32),
-                  ],
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(wasteReportsProvider);
+                  ref.invalidate(pmeStatsProvider);
+                  ref.invalidate(pmeClientsProvider);
+                  ref.invalidate(pmePaymentHistoryProvider);
+                  try {
+                    await Future.wait([
+                      ref.read(wasteReportsProvider.future),
+                      ref.read(pmeStatsProvider.future),
+                      ref.read(pmeClientsProvider.future),
+                    ]);
+                  } catch (_) {}
+                },
+                color: AppColors.primary,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 12),
+
+                      // Today's Alert Banner
+                      _buildCollectionAlertBanner(clientsAsync),
+                      const SizedBox(height: 20),
+
+                      // Management Overview Stats (Abonnés, Prestations, etc.)
+                      _buildSectionTitle('Gestion opérationnelle'),
+                      const SizedBox(height: 12),
+                      _buildManagementStats(statsAsync, reportsAsync),
+                      const SizedBox(height: 24),
+
+                      // Collection Calendar ("Calendrier des jours de collecte")
+                      _buildSectionTitle('Calendrier des tournées de collecte'),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Consultez vos passages et suivez la collecte auprès de vos ménages abonnés.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.getTextSecondaryColor(context),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildCollectionCalendar(clientsAsync),
+                      const SizedBox(height: 24),
+
+                      // Quick Operations Card
+                      _buildQuickActions(reportsAsync, clientsAsync),
+                      const SizedBox(height: 24),
+
+                      // Signalements récents de la commune
+                      _buildSectionTitle('Signalements récents de la commune'),
+                      const SizedBox(height: 12),
+                      _buildRecentReports(reportsAsync),
+                      const SizedBox(height: 36),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -91,30 +116,11 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
     );
   }
 
-  void _showSnack(String message, IconData icon) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(icon, color: Colors.white),
-            const SizedBox(width: 12),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 4),
-      ),
-    );
-  }
-
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
       style: const TextStyle(
-        fontSize: 18,
+        fontSize: 17,
         fontWeight: FontWeight.bold,
         color: AppColors.textPrimary,
       ),
@@ -123,307 +129,750 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'Tableau de bord',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.getTextPrimaryColor(context),
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Espace Entreprise PME',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.getTextSecondaryColor(context),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Tableau de bord',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.getTextPrimaryColor(context),
+                ),
+              ),
+            ],
           ),
-          IconButton(
-            onPressed: () {},
-            icon: FaIcon(FontAwesomeIcons.bell, color: AppColors.getTextPrimaryColor(context), size: 20),
+          Row(
+            children: [
+              const NotificationBadgeIcon(
+                targetRoute: '/pme_notifications',
+              ),
+              const SizedBox(width: 4),
+              PopupMenuButton<String>(
+                icon: Icon(
+                  Icons.more_vert,
+                  color: AppColors.getTextPrimaryColor(context),
+                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                onSelected: (value) {
+                  if (value == 'finances') {
+                    context.push('/dashboard-pme/finances');
+                  } else if (value == 'clients') {
+                    context.go('/dashboard-pme/clients');
+                  }
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem<String>(
+                    value: 'finances',
+                    child: Row(
+                      children: [
+                        Icon(Icons.account_balance_wallet_outlined, color: AppColors.primary, size: 20),
+                        SizedBox(width: 12),
+                        Text(
+                          'Gérer mes finances',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem<String>(
+                    value: 'clients',
+                    child: Row(
+                      children: [
+                        Icon(Icons.people_alt_outlined, color: AppColors.primary, size: 20),
+                        SizedBox(width: 12),
+                        Text(
+                          'Gérer mes abonnés',
+                          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBalanceCard(AsyncValue<PmeStats> statsAsync) {
-    return statsAsync.when(
-      data: (stats) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.3),
-              blurRadius: 15,
-              offset: const Offset(0, 8),
+  /// Alert banner for today's collections
+  Widget _buildCollectionAlertBanner(AsyncValue<List<PmeClient>> clientsAsync) {
+    final clients = clientsAsync.value ?? [];
+    final todayIndex = DateTime.now().weekday - 1;
+    final todayClients = _getClientsForDay(clients, todayIndex);
+    final count = todayClients.length;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.25),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
             ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Row(
+            child: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.account_balance_wallet, color: Colors.white, size: 24),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Solde PME',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _isBalanceVisible
-                            ? '${stats.totalBalance.toStringAsFixed(0)} GNF'
-                            : '•••••• GNF',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                Text(
+                  'Alerte collecte • ${_weekDays[todayIndex]}',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                IconButton(
-                  onPressed: () => setState(() => _isBalanceVisible = !_isBalanceVisible),
-                  icon: Icon(
-                    _isBalanceVisible ? Icons.visibility_off : Icons.visibility,
-                    color: Colors.white.withValues(alpha: 0.8),
+                const SizedBox(height: 2),
+                Text(
+                  count > 0
+                      ? '$count client(s) prévu(s) pour la tournée du jour'
+                      : 'Aucun ramassage prévu pour aujourd\'hui',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: 'Gérer mes finances',
+            icon: const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
+            onPressed: () => context.push('/dashboard-pme/finances'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Management statistics cards
+  Widget _buildManagementStats(AsyncValue<PmeStats> statsAsync, AsyncValue<List<WasteReport>> reportsAsync) {
+    final stats = statsAsync.value;
+    final reports = reportsAsync.value ?? [];
+    final totalPrestations = reports.length;
+    final pendingReports = reports.where((r) => r.status == 'reçu' || r.status == 'recu').length;
+
+    return Row(
+      children: [
+        Expanded(
+          child: _buildManagementCard(
+            label: 'Clients abonnés',
+            value: stats != null ? '${stats.activeClients}' : '0',
+            icon: Icons.people_outline,
+            badge: stats != null && stats.newSubscribersThisMonth > 0 ? '+${stats.newSubscribersThisMonth} ce mois' : null,
+            badgeColor: AppColors.primary,
+            onTap: () => context.go('/dashboard-pme/clients'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildManagementCard(
+            label: 'Prestations reçues',
+            value: '$totalPrestations',
+            icon: Icons.assignment_turned_in_outlined,
+            badge: pendingReports > 0 ? '$pendingReports à traiter' : 'À jour',
+            badgeColor: pendingReports > 0 ? const Color(0xFFE65100) : const Color(0xFF2E7D32),
+            onTap: () => context.push('/dashboard-pme/signalements'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildManagementCard({
+    required String label,
+    required String value,
+    required IconData icon,
+    String? badge,
+    Color? badgeColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: AppColors.primary, size: 20),
+                ),
+                if (badge != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: (badgeColor ?? AppColors.primary).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      badge,
+                      style: TextStyle(
+                        color: badgeColor ?? AppColors.primary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.getTextSecondaryColor(context),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Partitions clients across week days deterministically based on their ID or index
+  List<PmeClient> _getClientsForDay(List<PmeClient> clients, int dayIndex) {
+    if (clients.isEmpty) return [];
+    // Distribute clients across Monday to Saturday (indices 0..5), Sunday usually rest
+    if (dayIndex == 6) return []; // Dimanche repos
+    return clients.where((c) {
+      final hash = c.id.hashCode.abs();
+      // Most clients have 2 collection days a week: (day) and (day+3)%6
+      final day1 = hash % 6;
+      final day2 = (day1 + 3) % 6;
+      return dayIndex == day1 || dayIndex == day2;
+    }).toList();
+  }
+
+  /// Collection Calendar widget with day selector & clients list
+  Widget _buildCollectionCalendar(AsyncValue<List<PmeClient>> clientsAsync) {
+    return clientsAsync.when(
+      data: (clients) {
+        final currentDayClients = _getClientsForDay(clients, _selectedDayIndex);
+
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.grey.shade200),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Day selector tabs
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: List.generate(_weekDays.length, (index) {
+                    final isSelected = index == _selectedDayIndex;
+                    final isToday = index == (DateTime.now().weekday - 1);
+                    final dayClientsCount = _getClientsForDay(clients, index).length;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InkWell(
+                        onTap: () => setState(() => _selectedDayIndex = index),
+                        borderRadius: BorderRadius.circular(14),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isSelected ? AppColors.primary : Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : (isToday ? AppColors.primary.withValues(alpha: 0.5) : Colors.grey.shade200),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                _weekDays[index].substring(0, 3).toUpperCase(),
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : Colors.grey.shade700,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: isSelected ? Colors.white.withValues(alpha: 0.25) : Colors.grey.shade200,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '$dayClientsCount',
+                                  style: TextStyle(
+                                    color: isSelected ? Colors.white : Colors.grey.shade800,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+              const Divider(height: 1, thickness: 0.5),
+
+              // Clients scheduled for this day
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Passage prévu : ${_weekDays[_selectedDayIndex]}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    Text(
+                      '${currentDayClients.length} client(s)',
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (currentDayClients.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Icon(Icons.event_available_outlined, size: 40, color: Colors.grey.shade300),
+                        const SizedBox(height: 8),
+                        Text(
+                          _selectedDayIndex == 6
+                              ? 'Jour de repos hebdomadaire (Dimanche)'
+                              : 'Aucun ramassage prévu ce jour-ci',
+                          style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  itemCount: currentDayClients.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1, indent: 56, thickness: 0.5),
+                  itemBuilder: (context, index) {
+                    final client = currentDayClients[index];
+                    final isDone = _completedClientCollections.contains(client.id);
+
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      leading: CircleAvatar(
+                        radius: 18,
+                        backgroundColor: isDone ? const Color(0xFFE8F5E9) : AppColors.primary.withValues(alpha: 0.1),
+                        child: Icon(
+                          isDone ? Icons.check : Icons.home_outlined,
+                          color: isDone ? const Color(0xFF2E7D32) : AppColors.primary,
+                          size: 18,
+                        ),
+                      ),
+                      title: Text(
+                        client.name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          decoration: isDone ? TextDecoration.lineThrough : null,
+                          color: isDone ? Colors.grey : AppColors.textPrimary,
+                        ),
+                      ),
+                      subtitle: Text(
+                        client.address ?? 'Adresse de collecte enregistrée',
+                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (client.phone != null && client.phone!.isNotEmpty)
+                            IconButton(
+                              icon: const Icon(Icons.phone_outlined, size: 20, color: AppColors.primary),
+                              onPressed: () => _makePhoneCall(client.phone!),
+                            ),
+                          InkWell(
+                            onTap: () {
+                              setState(() {
+                                if (isDone) {
+                                  _completedClientCollections.remove(client.id);
+                                } else {
+                                  _completedClientCollections.add(client.id);
+                                }
+                              });
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isDone ? const Color(0xFFE8F5E9) : Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: isDone ? const Color(0xFF81C784) : Colors.grey.shade300,
+                                ),
+                              ),
+                              child: Text(
+                                isDone ? 'Collecté' : 'À faire',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDone ? const Color(0xFF2E7D32) : Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        );
+      },
       loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       error: (err, _) => Text('Erreur: $err'),
     );
   }
 
-  Widget _buildRevenueGrid(AsyncValue<PmeStats> statsAsync) {
-    return statsAsync.when(
-      data: (stats) => Row(
-        children: [
-          Expanded(child: _buildStatCard('Aujourd\'hui', '${stats.dailyRevenue.toStringAsFixed(0)} GNF', Icons.today)),
-          const SizedBox(width: 12),
-          Expanded(child: _buildStatCard('Ce mois', '${stats.monthlyRevenue.toStringAsFixed(0)} GNF', Icons.calendar_month)),
-          const SizedBox(width: 12),
-          Expanded(child: _buildStatCard('Total', '${stats.totalRevenue.toStringAsFixed(0)} GNF', Icons.savings)),
-        ],
-      ),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Text('Erreur: $err'),
-    );
-  }
+  Widget _buildQuickActions(AsyncValue<List<WasteReport>> reportsAsync, AsyncValue<List<PmeClient>> clientsAsync) {
+    final reports = reportsAsync.value ?? [];
+    final pendingCount = reports.where((r) {
+      final s = r.status.toLowerCase();
+      return s == 'reçu' || s == 'recu' || s == 'acceptée' || s == 'accepté';
+    }).length;
+    final clientsCount = clientsAsync.value?.length ?? 0;
 
-  Widget _buildSubscribersGrid(AsyncValue<PmeStats> statsAsync) {
-    return statsAsync.when(
-      data: (stats) => Row(
-        children: [
-          Expanded(child: _buildStatCard('Total', '${stats.activeClients}', Icons.people)),
-          const SizedBox(width: 12),
-          Expanded(child: _buildStatCard('Nouveaux', '${stats.newSubscribersThisMonth}', Icons.person_add_alt)),
-          const SizedBox(width: 12),
-          Expanded(child: _buildStatCard('Expirés', '${stats.expiredSubscriptions}', Icons.person_off)),
-        ],
-      ),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Text('Erreur: $err'),
-    );
-  }
-
-  Widget _buildStatCard(String label, String value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.getSurfaceColor(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.getBorderColor(context)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: AppColors.primary),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    return Row(
+      children: [
+        // Action: Signalements de la commune
+        Expanded(
+          child: _buildActionTile(
+            title: 'Signalements',
+            subtitle: '$pendingCount en attente',
+            icon: Icons.assignment_outlined,
+            badgeCount: pendingCount,
+            onTap: () => context.push('/dashboard-pme/signalements'),
           ),
-          Text(label, style: TextStyle(fontSize: 11, color: AppColors.getTextSecondaryColor(context))),
-        ],
+        ),
+        const SizedBox(width: 12),
+        // Action: Carte des collectes
+        Expanded(
+          child: _buildActionTile(
+            title: 'Carte collectes',
+            subtitle: 'Points GPS',
+            icon: Icons.map_outlined,
+            onTap: () => context.go('/dashboard-pme/carte'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        // Action: Clients
+        Expanded(
+          child: _buildActionTile(
+            title: 'Mes Abonnés',
+            subtitle: '$clientsCount ménages',
+            icon: Icons.people_outline,
+            onTap: () => context.go('/dashboard-pme/clients'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionTile({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    int? badgeCount,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.getSurfaceColor(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.getBorderColor(context)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: AppColors.primary, size: 20),
+                ),
+                if (badgeCount != null && badgeCount > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$badgeCount',
+                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: TextStyle(fontSize: 11, color: AppColors.getTextSecondaryColor(context)),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildPaymentHistory(AsyncValue<List<PmePaymentHistoryItem>> historyAsync) {
-    return historyAsync.when(
-      data: (payments) {
-        if (payments.isEmpty) {
-          return _emptyBox('Aucun paiement reçu pour le moment');
+  Widget _buildRecentReports(AsyncValue<List<WasteReport>> reportsAsync) {
+    return reportsAsync.when(
+      data: (reports) {
+        if (reports.isEmpty) {
+          return _emptyBox('Aucun signalement citoyen enregistré dans votre commune');
         }
+
+        final recentList = reports.take(4).toList();
 
         return Container(
           decoration: BoxDecoration(
             color: AppColors.getSurfaceColor(context),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.getBorderColor(context)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
-            children: payments.take(10).map((p) {
-              final isLast = payments.indexOf(p) == (payments.length > 10 ? 9 : payments.length - 1);
-              return Column(
-                children: [
-                  ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                      child: const Icon(Icons.payment, color: AppColors.primary, size: 20),
-                    ),
-                    title: Text(
-                      p.citoyenName ?? 'Citoyen',
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      p.createdAt != null ? _dateFormat.format(p.createdAt!) : '-',
-                      style: TextStyle(fontSize: 12, color: AppColors.getTextSecondaryColor(context)),
-                    ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${p.montant.toStringAsFixed(0)} GNF',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            children: [
+              ...recentList.asMap().entries.map((entry) {
+                final index = entry.key;
+                final r = entry.value;
+                final isLast = index == recentList.length - 1;
+                final dateStr = DateFormat('dd/MM HH:mm', 'fr_FR').format(r.createdAt);
+
+                return Column(
+                  children: [
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      leading: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        Text(
-                          _statutLabel(p.statut),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: p.statut == 'completed' ? Colors.green : AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
+                        child: const Icon(Icons.delete_outline, color: AppColors.primary, size: 20),
+                      ),
+                      title: Text(
+                        '${r.category[0].toUpperCase()}${r.category.substring(1)} • ${r.commune ?? 'Ratoma'}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      subtitle: Text(
+                        r.address ?? 'Position signalée • $dateStr',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: AppColors.getTextSecondaryColor(context)),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildStatusPill(r.status),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+                        ],
+                      ),
+                      onTap: () {
+                        context.push('/dashboard-pme/signalements/details', extra: r);
+                      },
                     ),
-                  ),
-                  if (!isLast) Divider(height: 1, indent: 72, color: AppColors.getBorderColor(context)),
-                ],
-              );
-            }).toList(),
+                    if (!isLast) Divider(height: 1, indent: 64, color: AppColors.getBorderColor(context)),
+                  ],
+                );
+              }),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextButton(
+                  onPressed: () => context.push('/dashboard-pme/signalements'),
+                  child: const Text('Voir tous les signalements', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                ),
+              ),
+            ],
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       error: (err, _) => Text('Erreur: $err'),
     );
   }
 
-  String _statutLabel(String statut) {
-    switch (statut) {
-      case 'completed':
-        return 'Payé';
-      case 'pending':
-        return 'En attente';
-      case 'failed':
-        return 'Échoué';
+  Widget _buildStatusPill(String status) {
+    Color bg;
+    Color fg;
+    String label = status.toUpperCase();
+
+    switch (status.toLowerCase()) {
+      case 'reçu':
+      case 'recu':
+        bg = const Color(0xFFE3F2FD);
+        fg = const Color(0xFF1976D2);
+        label = 'REÇU';
+        break;
+      case 'acceptée':
+      case 'accepté':
+        bg = const Color(0xFFFFF8E1);
+        fg = const Color(0xFFF57F17);
+        label = 'ACCEPTÉ';
+        break;
+      case 'en route':
+      case 'en_route':
+        bg = const Color(0xFFF3E5F5);
+        fg = const Color(0xFF7B1FA2);
+        label = 'EN ROUTE';
+        break;
+      case 'collectée':
+      case 'collecté':
+        bg = const Color(0xFFE8F5E9);
+        fg = const Color(0xFF2E7D32);
+        label = 'COLLECTÉ';
+        break;
       default:
-        return statut;
+        bg = Colors.grey.shade100;
+        fg = Colors.grey.shade700;
     }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      child: Text(label, style: TextStyle(color: fg, fontSize: 10, fontWeight: FontWeight.bold)),
+    );
   }
 
   Widget _emptyBox(String message) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: AppColors.getSurfaceColor(context),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.getBorderColor(context)),
       ),
       child: Center(
-        child: Text(message, style: TextStyle(color: AppColors.getTextSecondaryColor(context))),
+        child: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.getTextSecondaryColor(context), fontSize: 13),
+        ),
       ),
-    );
-  }
-
-  Widget _buildRecentActivities(AsyncValue<List<Map<String, dynamic>>> reportsAsync) {
-    return reportsAsync.when(
-      data: (reports) {
-        if (reports.isEmpty) return _emptyBox('Aucune activité récente');
-
-        final sortedReports = List<Map<String, dynamic>>.from(reports);
-        sortedReports.sort((a, b) {
-          final dateA = a['createdat'] != null ? DateTime.parse(a['createdat']) : DateTime(0);
-          final dateB = b['createdat'] != null ? DateTime.parse(b['createdat']) : DateTime(0);
-          return dateB.compareTo(dateA);
-        });
-
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppColors.getSurfaceColor(context),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.getBorderColor(context)),
-          ),
-          child: Column(
-            children: sortedReports.take(5).map((report) {
-              final isLast = sortedReports.indexOf(report) == (sortedReports.length > 5 ? 4 : sortedReports.length - 1);
-              return Column(
-                children: [
-                  _buildActivityItem(
-                    'Signalement: ${report['category'] ?? 'Inconnu'}',
-                    'Statut: ${report['status'] ?? 'En attente'}',
-                    report['status'] == 'reçu',
-                  ),
-                  if (!isLast) Divider(height: 24, indent: 26, color: AppColors.getBorderColor(context)),
-                ],
-              );
-            }).toList(),
-          ),
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, _) => Text('Erreur: $err'),
-    );
-  }
-
-  Widget _buildActivityItem(String title, String subtitle, bool isUrgent) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          margin: const EdgeInsets.only(top: 6),
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: isUrgent ? AppColors.primary : AppColors.getBorderColor(context),
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              Text(subtitle, style: TextStyle(color: AppColors.getTextSecondaryColor(context), fontSize: 12)),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

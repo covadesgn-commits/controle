@@ -29,6 +29,12 @@ import '../../features/mairie/presentation/screens/mairie_stats_screen.dart';
 import '../../features/mairie/presentation/screens/mairie_profil_screen.dart';
 import '../../features/mairie/presentation/screens/mairie_shell_screen.dart';
 import '../../features/mairie/presentation/screens/mairie_pmes_screen.dart';
+import '../../features/mairie/presentation/screens/mairie_suivi_screen.dart';
+import '../../features/mairie/presentation/screens/mairie_ztts_screen.dart';
+
+// Shared & Chat Screens
+import '../../shared/screens/chat_screen.dart';
+import '../../shared/screens/chat_conversations_screen.dart';
 
 // Usine Screens
 import '../../features/usine/presentation/screens/usine_shell_screen.dart';
@@ -48,6 +54,8 @@ import '../../features/pme/presentation/screens/pme_signalement_detail_screen.da
 import '../../features/pme/presentation/screens/pme_clients_screen.dart';
 import '../../features/pme/presentation/screens/pme_entreprise_screen.dart';
 import '../../features/pme/presentation/screens/pme_notifications_screen.dart';
+import '../../features/pme/presentation/screens/pme_signalements_screen.dart';
+import '../../features/pme/presentation/screens/pme_finances_screen.dart';
 
 // ZTT Screens
 import '../../features/ztt/presentation/screens/ztt_shell_screen.dart';
@@ -60,12 +68,12 @@ import '../../features/ztt/presentation/screens/ztt_sorting_form_screen.dart';
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 String _getHomeRouteForRole(String? role) {
-  final r = role?.toLowerCase() ?? 'citoyen';
+  final r = role?.toLowerCase() ?? 'citizen';
   if (r == 'mairie') return '/mairie';
-  if (r == 'usine') return '/usine';
+  if (r == 'usine' || r == 'factory') return '/usine';
   if (r == 'pme') return '/dashboard-pme';
   if (r == 'ztt') return '/dashboard-ztt';
-  return '/dashboard-citoyen';
+  return '/dashboard-citoyen'; // Par défaut : citoyen/citizen
 }
 
 final goRouter = GoRouter(
@@ -90,10 +98,18 @@ final goRouter = GoRouter(
         !isGoingToProfile &&
         !isGoingToQuickActions &&
         !isGoingToSuccess) {
+      final target = state.uri.toString();
+      if (target.isNotEmpty && target != '/' && target != '/splash') {
+        return '/login?redirect=${Uri.encodeComponent(target)}';
+      }
       return '/splash';
     }
     
     if (isLoggedIn && (isGoingToLogin || isGoingToRegister || isGoingToSplash || isGoingToProfile || isGoingToSuccess || state.matchedLocation == '/')) {
+      final redirect = state.uri.queryParameters['redirect'];
+      if (redirect != null && redirect.isNotEmpty && redirect.startsWith('/')) {
+        return redirect;
+      }
       return homeRoute;
     }
 
@@ -199,6 +215,12 @@ final goRouter = GoRouter(
             GoRoute(
               path: '/mairie',
               builder: (context, state) => const MairieDashboardScreen(),
+              routes: [
+                GoRoute(
+                  path: 'reports',
+                  builder: (context, state) => const MairieSuiviScreen(),
+                ),
+              ],
             ),
           ],
         ),
@@ -240,6 +262,18 @@ final goRouter = GoRouter(
             GoRoute(
               path: '/dashboard-pme',
               builder: (context, state) => const PmeHomeScreen(),
+              routes: [
+                GoRoute(
+                  path: 'signalements',
+                  builder: (context, state) => const PmeSignalementsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'details',
+                      builder: (context, state) => PmeSignalementDetailScreen(arguments: state.extra),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
@@ -324,6 +358,10 @@ final goRouter = GoRouter(
       path: '/dashboard-ztt/form',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const ZttSortingFormScreen(),
+    ),
+    GoRoute(
+      path: '/main',
+      redirect: (context, state) => _getHomeRouteForRole(TokenStorageService.userRole),
     ),
     GoRoute(
       path: '/success',
@@ -425,6 +463,37 @@ final goRouter = GoRouter(
       path: '/pme_notifications',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const PmeNotificationsScreen(),
+    ),
+    GoRoute(
+      path: '/mairie/ztts',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const MairieZttsScreen(),
+    ),
+    GoRoute(
+      path: '/dashboard-pme/finances',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const PmeFinancesScreen(),
+    ),
+    GoRoute(
+      path: '/conversations',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const ChatConversationsScreen(),
+    ),
+    GoRoute(
+      path: '/chat',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) {
+        final qp = state.uri.queryParameters;
+        final extra = state.extra as Map<String, dynamic>?;
+        final contactId = qp['contactId'] ?? extra?['contactId'] ?? '';
+        final contactName = qp['contactName'] ?? extra?['contactName'] ?? 'Contact';
+        final contactRole = qp['contactRole'] ?? extra?['contactRole'];
+        return ChatScreen(
+          contactId: contactId,
+          contactName: contactName,
+          contactRole: contactRole,
+        );
+      },
     ),
   ],
 );

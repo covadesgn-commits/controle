@@ -11,7 +11,7 @@ class UsineRepositoryImpl implements UsineRepository {
   @override
   Future<List<AvailableMaterial>> getAvailableMaterials() async {
     try {
-      final response = await _apiClient.get('/api/factories/materials');
+      final response = await _apiClient.get('/api/factory/materials');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((json) => AvailableMaterial.fromJson(json)).toList();
@@ -26,8 +26,7 @@ class UsineRepositoryImpl implements UsineRepository {
     required String factoryId,
     required double amount,
   }) async {
-    final response = await _apiClient.post('/api/factories/buy-material', data: {
-      'materialId': materialId,
+    final response = await _apiClient.post('/api/factory/materials/$materialId/request-pickup', data: {
       'amount': amount,
     });
     if (response.data['success'] != true) {
@@ -37,7 +36,7 @@ class UsineRepositoryImpl implements UsineRepository {
 
   @override
   Future<void> createProduct(FactoryProduct product) async {
-    final response = await _apiClient.post('/api/factories/products', data: product.toJson());
+    final response = await _apiClient.post('/api/factory/products', data: product.toJson());
     if (response.data['success'] != true) {
       throw Exception(response.data['message'] ?? 'Échec de création du produit');
     }
@@ -46,7 +45,7 @@ class UsineRepositoryImpl implements UsineRepository {
   @override
   Future<List<FactoryProduct>> getFactoryProducts(String factoryId) async {
     try {
-      final response = await _apiClient.get('/api/factories/products');
+      final response = await _apiClient.get('/api/factory/products');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((json) => FactoryProduct.fromJson(json)).toList();
@@ -58,7 +57,7 @@ class UsineRepositoryImpl implements UsineRepository {
   @override
   Future<Map<String, dynamic>> getFactoryStats(String factoryId) async {
     try {
-      final response = await _apiClient.get('/api/factories/stats');
+      final response = await _apiClient.get('/api/factory/stats');
       if (response.data['success'] == true && response.data['data'] != null) {
         return Map<String, dynamic>.from(response.data['data']);
       }
@@ -73,7 +72,7 @@ class UsineRepositoryImpl implements UsineRepository {
   @override
   Future<List<Map<String, dynamic>>> getFactoryOrders(String factoryId) async {
     try {
-      final response = await _apiClient.get('/api/factories/orders');
+      final response = await _apiClient.get('/api/factory/orders');
       if (response.data['success'] == true && response.data['data'] != null) {
         return List<Map<String, dynamic>>.from(response.data['data']);
       }

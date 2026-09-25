@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/citoyen_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 
 class CitoyenHomeScreen extends ConsumerWidget {
   const CitoyenHomeScreen({super.key});
@@ -61,13 +62,12 @@ class CitoyenHomeScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    Row(
+                    const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildHeaderButton(
-                          context,
-                          icon: Icons.notifications_none_rounded,
-                          onTap: () => context.push('/notifications'),
+                        NotificationBadgeIcon(
+                          targetRoute: '/notifications',
+                          inCircleContainer: true,
                         ),
                       ],
                     ),
@@ -75,7 +75,7 @@ class CitoyenHomeScreen extends ConsumerWidget {
                 ),
               ),
               
-              // Red Action Banner
+              // Action Banner
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(24.0),
@@ -167,30 +167,6 @@ class CitoyenHomeScreen extends ConsumerWidget {
       ),
     );
   }
-
-  Widget _buildHeaderButton(
-    BuildContext context, {
-    required IconData icon,
-    required VoidCallback onTap,
-    bool isLogout = false,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isLogout 
-            ? AppColors.primary.withValues(alpha: 0.1) 
-            : AppColors.getSurfaceColor(context),
-        shape: BoxShape.circle,
-      ),
-      child: IconButton(
-        icon: Icon(
-          icon, 
-          color: isLogout ? AppColors.primary : AppColors.textPrimary,
-          size: 20,
-        ),
-        onPressed: onTap,
-      ),
-    );
-  }
 }
 
 class _ActionCard extends StatelessWidget {
@@ -266,12 +242,14 @@ class _ActivityCard extends StatelessWidget {
     String displayDate = '';
     if (date != null) {
       try {
-        final dt = DateTime.parse(date!);
+        final dt = DateTime.parse(date!).toLocal();
         final months = [
           'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
           'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
         ];
-        displayDate = "${dt.day} ${months[dt.month - 1]} ${dt.year}";
+        final hour = dt.hour.toString().padLeft(2, '0');
+        final minute = dt.minute.toString().padLeft(2, '0');
+        displayDate = "${dt.day} ${months[dt.month - 1]} ${dt.year} à $hour:$minute";
       } catch (_) {}
     }
 

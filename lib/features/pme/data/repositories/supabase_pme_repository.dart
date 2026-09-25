@@ -23,7 +23,7 @@ class SupabasePmeRepository implements PmeRepository {
   @override
   Future<List<WasteReport>> getWasteReports() async {
     try {
-      final response = await _apiClient.get('/api/pme/reports');
+      final response = await _apiClient.get('/api/reports/pme');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((json) => WasteReport.fromJson(json)).toList();
@@ -39,21 +39,37 @@ class SupabasePmeRepository implements PmeRepository {
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((json) {
-          final citizen = json['citoyen'] ?? json['users'] ?? {};
+          final citizen = (json['citizen'] is Map)
+              ? json['citizen'] as Map<String, dynamic>
+              : ((json['citoyen'] is Map) ? json['citoyen'] as Map<String, dynamic> : json);
+
+          final id = (json['id'] ?? json['_id'] ?? citizen['_id'] ?? citizen['id'] ?? '').toString();
+          final name = (json['name'] ?? citizen['name'] ?? 'Citoyen').toString();
+          final phone = (json['phone'] ?? citizen['phone'])?.toString();
+          final email = (json['email'] ?? citizen['email'])?.toString();
+          final address = (json['address'] ?? citizen['location']?['address'] ?? citizen['location_address'])?.toString();
+          final status = (json['subscriptionStatus'] ?? json['statut'] ?? json['status'] ?? 'active').toString();
+          final paymentStatus = (json['paymentStatus'] ?? 'A jour').toString();
+          final monthlyRate = (json['monthlyRate'] as num?)?.toDouble() ?? (json['montant'] as num?)?.toDouble() ?? 30000;
+          final dateStr = (json['subscribedAt'] ?? json['createdAt'])?.toString();
+          final subscribedAt = dateStr != null ? DateTime.tryParse(dateStr) ?? DateTime.now() : DateTime.now();
+
           return PmeClient(
-            id: (citizen['_id'] ?? citizen['id'] ?? '').toString(),
-            name: (citizen['name'] ?? 'Client').toString(),
-            phone: citizen['phone']?.toString(),
-            email: citizen['email']?.toString(),
-            address: citizen['location']?['address']?.toString() ?? citizen['location_address']?.toString(),
-            subscriptionStatus: (json['statut'] ?? json['status'] ?? 'active').toString(),
-            paymentStatus: (json['paymentStatus'] ?? 'A jour').toString(),
-            monthlyRate: (json['montant'] as num?)?.toDouble() ?? 30000,
-            subscribedAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt']) ?? DateTime.now() : DateTime.now(),
+            id: id,
+            name: name,
+            phone: phone,
+            email: email,
+            address: address,
+            subscriptionStatus: status,
+            paymentStatus: paymentStatus,
+            monthlyRate: monthlyRate,
+            subscribedAt: subscribedAt,
           );
         }).toList();
       }
-    } catch (_) {}
+    } catch (e) {
+      rethrow;
+    }
     return [];
   }
 
@@ -90,7 +106,7 @@ class SupabasePmeRepository implements PmeRepository {
   @override
   Future<List<PmePaymentHistoryItem>> getPaymentHistory() async {
     try {
-      final response = await _apiClient.get('/api/pme/payments');
+      final response = await _apiClient.get('/api/payments');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((json) => PmePaymentHistoryItem.fromJson(json)).toList();
@@ -109,6 +125,20 @@ class SupabasePmeRepository implements PmeRepository {
       }
     } catch (_) {}
     return [];
+  }
+
+  @override
+  Future<void> updateReportStatus(String reportId, String status, {String? notes}) async {
+    final response = await _apiClient.put(
+      '/api/reports/$reportId/status',
+      data: {
+        'status': status,
+        if (notes != null && notes.isNotEmpty) 'notes': notes,
+      },
+    );
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Erreur lors de la mise à jour du statut');
+    }
   }
 
   @override

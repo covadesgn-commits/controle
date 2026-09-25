@@ -2,14 +2,23 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 class AppTheme {
+  /// Thème clair officiel CoVaDeS
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
+      brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
+        brightness: Brightness.light,
         primary: AppColors.primary,
-        background: AppColors.background,
+        onPrimary: AppColors.white,
+        primaryContainer: AppColors.primaryLighter,
+        onPrimaryContainer: AppColors.primaryDarkest,
+        secondary: AppColors.primaryDark,
+        onSecondary: AppColors.white,
+        surface: AppColors.white,
+        onSurface: AppColors.textPrimary,
         error: AppColors.error,
       ),
       appBarTheme: const AppBarTheme(
@@ -35,6 +44,8 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.white,
+          disabledBackgroundColor: AppColors.primaryLight.withValues(alpha: 0.35),
+          disabledForegroundColor: Colors.white70,
           elevation: 0,
           minimumSize: const Size(double.infinity, 56),
           shape: RoundedRectangleBorder(
@@ -70,5 +81,8 @@ class AppTheme {
       ),
     );
   }
+
+  /// Thème sombre : maintient le fond blanc et l'identité Vert naturel / Blanc demandée
+  static ThemeData get darkTheme => lightTheme;
 }
 

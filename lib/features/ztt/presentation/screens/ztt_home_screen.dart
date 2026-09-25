@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../providers/ztt_providers.dart';
 
 class ZttHomeScreen extends ConsumerWidget {
@@ -16,6 +17,12 @@ class ZttHomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Tableau de Bord ZTT', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: true,
+        actions: const [
+          NotificationBadgeIcon(
+            targetRoute: '/notifications',
+          ),
+          SizedBox(width: 8),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
@@ -99,6 +106,23 @@ class ZttHomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: OutlinedButton.icon(
+                onPressed: () => context.push('/conversations'),
+                icon: const Icon(Icons.forum_outlined, color: AppColors.primary),
+                label: const Text(
+                  'Messagerie avec les usines partenaires',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: AppColors.primary, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
               ),
             ),

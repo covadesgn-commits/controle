@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../../core/services/location_service.dart';
+import '../../../../core/providers/location_provider.dart';
+import '../../../../core/services/token_storage_service.dart';
 import '../../data/models/abonnement_model.dart';
 import '../../data/repositories/supabase_abonnement_repository.dart';
 import '../../domain/repositories/abonnement_repository.dart';
 import '../../domain/services/payment_service.dart';
+
+export '../../../../core/providers/location_provider.dart';
 
 final abonnementRepositoryProvider = Provider<AbonnementRepository>((ref) {
   return SupabaseAbonnementRepository();
@@ -14,23 +16,29 @@ final paymentServiceProvider = Provider<PaymentService>((ref) {
   return OrangeMoneyPaymentService(ref.watch(abonnementRepositoryProvider));
 });
 
-final locationServiceProvider = Provider<LocationService>((ref) {
-  return LocationService();
-});
-
-/// Localisation GPS détectée du citoyen (commune, quartier, adresse).
-final citizenLocationProvider = StateProvider<CitizenLocation?>((ref) => null);
-
 final availablePMEsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final repository = ref.watch(abonnementRepositoryProvider);
-  final location = ref.watch(citizenLocationProvider);
+  
+  // 1. Lire la commune enregistrée dans le profil citoyen
+  String? commune;
+  final userData = await TokenStorageService.getUserData();
+  if (userData != null) {
+    if (userData['location'] is Map) {
+      commune = userData['location']['commune']?.toString();
+    }
+    commune ??= userData['commune']?.toString();
+  }
 
-  if (location == null) return [];
+  // 2. Fallback position GPS si renseignée
+  if (commune == null || commune.isEmpty) {
+    final location = ref.watch(citizenLocationProvider);
+    commune = location?.commune;
+  }
+
+  final finalCommune = (commune != null && commune.isNotEmpty) ? commune : 'Kaloum';
 
   return repository.getAvailablePMEs(
-    commune: location.commune,
-    quartier: location.quartier,
-    administrativeAddress: location.administrativeAddress,
+    commune: finalCommune,
   );
 });
 

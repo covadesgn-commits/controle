@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/api_client.dart';
-import 'supabase_citoyen_repository.dart';
 
 final citoyenRepositoryProvider = Provider<CitoyenRepository>((ref) {
   return CitoyenRepository();
@@ -93,15 +92,25 @@ class CitoyenRepository {
 
   Future<List<Map<String, dynamic>>> getProducts() async {
     try {
-      final response = await _apiClient.get('/api/factories/products');
+      final response = await _apiClient.get('/api/products');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((p) {
           final images = p['images'] as List?;
+          final isOnPromo = p['isOnPromo'] == true;
+          final promoDiscount = (p['promoDiscount'] as num?)?.toDouble() ?? 0.0;
+          final promoPrice = (p['promoPrice'] as num?)?.toDouble() ?? 0.0;
+          final price = (p['price'] as num?)?.toDouble() ?? 0.0;
+
           return {
+            'id': p['_id'] ?? p['id'],
             'category': p['category'] ?? 'Général',
             'title': p['name'] ?? p['title'] ?? 'Sans nom',
             'price': '${p['price']} ${p['currency'] ?? 'GNF'}',
+            'rawPrice': price,
+            'isOnPromo': isOnPromo,
+            'promoDiscount': promoDiscount,
+            'promoPrice': promoPrice,
             'image': (images != null && images.isNotEmpty) ? images[0] : null,
           };
         }).toList();

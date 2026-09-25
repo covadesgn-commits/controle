@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../providers/mairie_providers.dart';
 
 class MairieHomeScreen extends ConsumerWidget {
@@ -66,9 +67,9 @@ class MairieHomeScreen extends ConsumerWidget {
                       error: (_, __) => const Text('Mairie'),
                     ),
                   ),
-                  _HeaderButton(
-                    icon: Icons.notifications_none_rounded,
-                    onTap: () => context.push('/mairie/notifications'),
+                  const NotificationBadgeIcon(
+                    targetRoute: '/mairie/notifications',
+                    inCircleContainer: true,
                   ),
                   const SizedBox(width: 10),
                   _HeaderButton(

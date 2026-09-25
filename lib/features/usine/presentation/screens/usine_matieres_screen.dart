@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../providers/usine_providers.dart';
 import '../widgets/material_card.dart';
 
@@ -16,7 +17,7 @@ class UsineMatieresScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Matières disponibles',
+          'Matières Disponibles',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -25,8 +26,12 @@ class UsineMatieresScreen extends ConsumerWidget {
         centerTitle: false,
         actions: [
           IconButton(
-            onPressed: () => context.push('/usine/notifications'),
-            icon: const Icon(Icons.notifications_outlined),
+            icon: const Icon(Icons.forum_outlined, color: AppColors.primary),
+            onPressed: () => context.push('/conversations'),
+            tooltip: 'Messagerie ZTT',
+          ),
+          const NotificationBadgeIcon(
+            targetRoute: '/usine/notifications',
           ),
           const SizedBox(width: 8),
         ],

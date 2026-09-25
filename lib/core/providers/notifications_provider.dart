@@ -3,16 +3,64 @@ import '../services/api_client.dart';
 import '../../shared/models/app_notification.dart';
 
 /// Notifications de l'utilisateur connecté via API REST.
-final userNotificationsProvider = StreamProvider<List<AppNotification>>((ref) async* {
+/// FutureProvider pour permettre le rafraîchissement via ref.invalidate().
+final userNotificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
   try {
     final response = await ApiClient().get('/api/users/notifications');
     if (response.data['success'] == true && response.data['data'] != null) {
       final list = response.data['data'] as List;
-      yield list.map((json) => AppNotification.fromJson(json)).toList();
-    } else {
-      yield [];
+      return list.map((json) => AppNotification.fromJson(json)).toList();
     }
   } catch (_) {
-    yield [];
+    // Si l'utilisateur n'est pas encore authentifié ou erreur réseau temporaire
   }
+  return [];
 });
+
+/// Compteur réactif des notifications non lues
+final unreadNotificationsCountProvider = Provider<int>((ref) {
+  final notifsAsync = ref.watch(userNotificationsProvider);
+  return notifsAsync.maybeWhen(
+    data: (list) => list.where((n) => !n.isRead).length,
+    orElse: () => 0,
+  );
+});
+
+/// Service pour marquer les notifications comme lues
+class NotificationActions {
+  static Future<void> markAsRead(WidgetRef ref, String notificationId) async {
+    try {
+      await ApiClient().put('/api/users/notifications/$notificationId/read', data: {});
+      ref.invalidate(userNotificationsProvider);
+    } catch (e) {
+      // Ignorer silencieusement si déjà lu
+    }
+  }
+
+  static Future<void> markAllAsRead(WidgetRef ref) async {
+    try {
+      await ApiClient().put('/api/users/notifications/read-all', data: {});
+      ref.invalidate(userNotificationsProvider);
+    } catch (e) {
+      // Ignorer
+    }
+  }
+
+  static Future<void> deleteNotification(WidgetRef ref, String notificationId) async {
+    try {
+      await ApiClient().delete('/api/users/notifications/$notificationId');
+      ref.invalidate(userNotificationsProvider);
+    } catch (e) {
+      // Ignorer
+    }
+  }
+
+  static Future<void> deleteAll(WidgetRef ref) async {
+    try {
+      await ApiClient().delete('/api/users/notifications');
+      ref.invalidate(userNotificationsProvider);
+    } catch (e) {
+      // Ignorer
+    }
+  }
+}
