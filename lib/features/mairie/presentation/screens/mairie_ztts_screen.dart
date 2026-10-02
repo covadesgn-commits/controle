@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/error_handler.dart';
-import '../../data/repositories/supabase_mairie_repository.dart';
 import '../providers/mairie_providers.dart';
 
 /// Écran mairie : validation et suivi des centres de tri ZTT de la commune.
@@ -134,7 +133,7 @@ class _ZttCard extends ConsumerStatefulWidget {
 class _ZttCardState extends ConsumerState<_ZttCard> {
   bool _loading = false;
 
-  Future<void> _confirmAction(BuildContext context, {required bool approved, required String name}) async {
+  Future<void> _confirmAction({required bool approved, required String name}) async {
     final title = approved ? 'Valider le centre ZTT' : 'Rejeter le centre ZTT';
     final content = approved
       ? 'Voulez-vous valider le centre de tri "$name" ? Il pourra trier et expédier les matières vers les usines.'
@@ -294,7 +293,7 @@ class _ZttCardState extends ConsumerState<_ZttCard> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: _loading ? null : () => _confirmAction(context, approved: false, name: centerName.toString()),
+                    onPressed: _loading ? null : () => _confirmAction(approved: false, name: centerName.toString()),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.error,
                       side: const BorderSide(color: AppColors.error),
@@ -306,7 +305,7 @@ class _ZttCardState extends ConsumerState<_ZttCard> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: _loading ? null : () => _confirmAction(context, approved: true, name: centerName.toString()),
+                    onPressed: _loading ? null : () => _confirmAction(approved: true, name: centerName.toString()),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,

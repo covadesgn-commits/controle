@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/notification_badge_icon.dart';
@@ -24,7 +26,7 @@ class _UsineProductionScreenState extends ConsumerState<UsineProductionScreen> {
     final priceController = TextEditingController();
     final stockController = TextEditingController(text: '10');
     final discountController = TextEditingController(text: '10');
-    final imageController = TextEditingController();
+    File? selectedProductImage;
     String selectedCategory = 'briques';
     bool isOnPromo = false;
     bool isSubmitting = false;
@@ -143,12 +145,83 @@ class _UsineProductionScreenState extends ConsumerState<UsineProductionScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      controller: imageController,
-                      label: 'URL de l\'image (optionnel)',
-                      hint: 'https://...',
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Photo du produit',
+                      style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 13),
                     ),
+                    const SizedBox(height: 8),
+                    if (selectedProductImage != null) ...[
+                      Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.file(
+                              selectedProductImage!,
+                              height: 160,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: CircleAvatar(
+                              radius: 18,
+                              backgroundColor: Colors.black54,
+                              child: IconButton(
+                                icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                                padding: EdgeInsets.zero,
+                                onPressed: () => setModalState(() => selectedProductImage = null),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ] else ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                side: const BorderSide(color: AppColors.primary),
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              onPressed: () async {
+                                final XFile? img = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 75);
+                                if (img != null) {
+                                  setModalState(() => selectedProductImage = File(img.path));
+                                }
+                              },
+                              icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                              label: const Text('Caméra', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                elevation: 0,
+                              ),
+                              onPressed: () async {
+                                final XFile? img = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 75);
+                                if (img != null) {
+                                  setModalState(() => selectedProductImage = File(img.path));
+                                }
+                              },
+                              icon: const Icon(Icons.photo_library_outlined, size: 18),
+                              label: const Text('Galerie', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 16),
 
                     // Promotion Card Section
@@ -183,7 +256,7 @@ class _UsineProductionScreenState extends ConsumerState<UsineProductionScreen> {
                               ),
                               Switch.adaptive(
                                 value: isOnPromo,
-                                activeColor: AppColors.primary,
+                                activeTrackColor: AppColors.primary,
                                 onChanged: (val) => setModalState(() => isOnPromo = val),
                               ),
                             ],
@@ -263,9 +336,10 @@ class _UsineProductionScreenState extends ConsumerState<UsineProductionScreen> {
                                   return;
                                 }
 
-                                setModalState(() => isSubmitting = true);
-
+                                final nav = Navigator.of(context);
                                 final messenger = ScaffoldMessenger.of(context);
+
+                                setModalState(() => isSubmitting = true);
                                 try {
                                   final discount = double.tryParse(discountController.text) ?? 0.0;
                                   final pPrice = isOnPromo && discount > 0 ? price * (1 - discount / 100) : price;
@@ -278,19 +352,19 @@ class _UsineProductionScreenState extends ConsumerState<UsineProductionScreen> {
                                     price: price,
                                     stock: stock,
                                     category: selectedCategory,
-                                    imageUrl: imageController.text.trim().isNotEmpty
-                                        ? imageController.text.trim()
-                                        : null,
                                     isOnPromo: isOnPromo,
                                     promoDiscount: isOnPromo ? discount : 0.0,
                                     promoPrice: isOnPromo ? pPrice : 0.0,
                                   );
 
-                                  await ref.read(usineRepositoryProvider).createProduct(newProduct);
+                                  await ref.read(usineRepositoryProvider).createProduct(
+                                    newProduct,
+                                    imageFile: selectedProductImage,
+                                  );
                                   ref.invalidate(factoryProductsProvider);
 
                                   if (mounted) {
-                                    Navigator.of(context).pop();
+                                    nav.pop();
                                     messenger.showSnackBar(
                                       const SnackBar(
                                         backgroundColor: AppColors.primary,

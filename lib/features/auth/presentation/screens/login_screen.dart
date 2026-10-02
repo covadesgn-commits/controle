@@ -5,6 +5,8 @@ import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/error_handler.dart';
+import '../../../../core/providers/notifications_provider.dart';
+import '../../../citoyen/presentation/providers/citoyen_providers.dart';
 import '../providers/auth_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -31,6 +33,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         email: _phoneController.text.trim(),
         password: _passwordController.text.trim(),
       );
+
+      // Invalidate old session caches so fresh user-scoped data is loaded
+      ref.invalidate(userNotificationsProvider);
+      ref.invalidate(userProfileProvider);
       
       if (mounted) {
         if (redirect != null && redirect.isNotEmpty && redirect.startsWith('/')) {
@@ -71,7 +77,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/quick_actions');
+              context.go('/profile_selection');
             }
           },
         ),

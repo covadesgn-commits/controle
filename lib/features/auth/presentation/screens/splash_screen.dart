@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   const Spacer(),
                   PrimaryButton(
                     text: 'Commencer',
-                    onPressed: () => context.go('/quick_actions'),
+                    onPressed: () => context.go('/profile_selection'),
                   ),
                   const SizedBox(height: 24),
                   Row(

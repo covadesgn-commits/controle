@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/subscription_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../citoyen/presentation/providers/citoyen_providers.dart';
-import '../../data/repositories/supabase_abonnement_repository.dart';
+import '../../domain/repositories/abonnement_repository.dart';
 import '../../domain/services/payment_service.dart';
 import '../providers/abonnement_providers.dart';
 

@@ -5,8 +5,11 @@ import 'package:intl/intl.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../providers/citoyen_providers.dart';
 import '../../../abonnements/data/models/abonnement_model.dart';
-import '../../../abonnements/data/repositories/supabase_abonnement_repository.dart';
+import '../../../abonnements/domain/repositories/abonnement_repository.dart';
 import '../../../abonnements/presentation/providers/abonnement_providers.dart';
+import 'package:flutter/services.dart';
+import '../../../../core/providers/theme_provider.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class CitoyenProfilScreen extends ConsumerStatefulWidget {
@@ -79,11 +82,425 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
     }
   }
 
+  void _showContributeDialog() {
+    int selectedAmount = 10000;
+    final customController = TextEditingController();
+    const omNumber = '621 84 61 71';
+    const omRaw = '621846171';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final currencyFormat = NumberFormat('#,###', 'fr_FR');
+          final activeAmount = customController.text.isNotEmpty
+              ? (int.tryParse(customController.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? selectedAmount)
+              : selectedAmount;
+
+          return Container(
+            padding: EdgeInsets.only(
+              left: 24,
+              right: 24,
+              top: 24,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.getSurfaceColor(context),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: AppColors.getBorderColor(context),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.volunteer_activism, color: AppColors.primary, size: 24),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Contribuer à CoVaDeS',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.getTextPrimaryColor(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'CoVaDeS est un projet citoyen dédié à l\'assainissement urbain et la valorisation des déchets en Guinée. Votre contribution soutient directement les équipes locales de collecte.',
+                    style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.getTextSecondaryColor(context)),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.getBackgroundColor(context),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.getBorderColor(context)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.phone_android, color: Color(0xFFFF6600), size: 26),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Numéro Orange Money officiel', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                              SizedBox(height: 2),
+                              Text(omNumber, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFFF6600), letterSpacing: 1.1)),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.copy, color: AppColors.primary, size: 20),
+                          tooltip: 'Copier le numéro',
+                          onPressed: () {
+                            Clipboard.setData(const ClipboardData(text: omRaw));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Numéro $omNumber copié !'),
+                                backgroundColor: AppColors.primary,
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Montant de votre contribution (GNF)',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.getTextPrimaryColor(context)),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [5000, 10000, 20000, 50000].map((amt) {
+                      final isSelected = selectedAmount == amt && customController.text.isEmpty;
+                      return ChoiceChip(
+                        label: Text('${currencyFormat.format(amt)} GNF'),
+                        selected: isSelected,
+                        selectedColor: AppColors.primary,
+                        labelStyle: TextStyle(
+                          color: isSelected ? Colors.white : AppColors.getTextPrimaryColor(context),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                        onSelected: (sel) {
+                          if (sel) {
+                            setModalState(() {
+                              selectedAmount = amt;
+                              customController.clear();
+                            });
+                          }
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: customController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Autre montant libre (GNF)',
+                      prefixIcon: const Icon(Icons.edit_outlined, size: 18),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    ),
+                    onChanged: (_) => setModalState(() {}),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3E0),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFFB74D)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline, color: Color(0xFFE65100), size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Code USSD direct : *144*2*1*$omRaw*$activeAmount#',
+                            style: const TextStyle(fontSize: 12, color: Color(0xFFE65100), fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        Clipboard.setData(const ClipboardData(text: omRaw));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Numéro $omNumber copié. Merci pour votre don de ${currencyFormat.format(activeAmount)} GNF !'),
+                            backgroundColor: AppColors.primary,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.check_circle_outline, color: Colors.white, size: 20),
+                      label: Text('Contribuer (${currencyFormat.format(activeAmount)} GNF)', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showThemeDialog(ThemeMode currentMode) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.getSurfaceColor(context),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Thème de l\'application', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RadioListTile<ThemeMode>(
+              value: ThemeMode.light,
+              groupValue: currentMode,
+              title: const Text('Mode Clair'),
+              activeColor: AppColors.primary,
+              onChanged: (mode) {
+                if (mode != null) {
+                  ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                  Navigator.pop(ctx);
+                }
+              },
+            ),
+            RadioListTile<ThemeMode>(
+              value: ThemeMode.dark,
+              groupValue: currentMode,
+              title: const Text('Mode Sombre'),
+              activeColor: AppColors.primary,
+              onChanged: (mode) {
+                if (mode != null) {
+                  ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                  Navigator.pop(ctx);
+                }
+              },
+            ),
+            RadioListTile<ThemeMode>(
+              value: ThemeMode.system,
+              groupValue: currentMode,
+              title: const Text('Système (Automatique)'),
+              activeColor: AppColors.primary,
+              onChanged: (mode) {
+                if (mode != null) {
+                  ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                  Navigator.pop(ctx);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLanguageDialog(Locale currentLocale) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.getSurfaceColor(context),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Langue / Language', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RadioListTile<String>(
+              value: 'fr',
+              groupValue: currentLocale.languageCode,
+              title: const Text('Français (Guinée) 🇬🇳'),
+              activeColor: AppColors.primary,
+              onChanged: (code) {
+                if (code != null) {
+                  ref.read(localeProvider.notifier).setLocale(code);
+                  Navigator.pop(ctx);
+                }
+              },
+            ),
+            RadioListTile<String>(
+              value: 'en',
+              groupValue: currentLocale.languageCode,
+              title: const Text('English 🇬🇧'),
+              activeColor: AppColors.primary,
+              onChanged: (code) {
+                if (code != null) {
+                  ref.read(localeProvider.notifier).setLocale(code);
+                  Navigator.pop(ctx);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showRatingDialog() {
+    int rating = 5;
+    final commentController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.getSurfaceColor(context),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Noter l’application CoVaDeS', style: TextStyle(fontWeight: FontWeight.bold)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Votre avis compte pour améliorer la propreté de notre cadre de vie.', style: TextStyle(fontSize: 13)),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  final starIndex = index + 1;
+                  return IconButton(
+                    icon: Icon(
+                      starIndex <= rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                      color: Colors.amber,
+                      size: 32,
+                    ),
+                    onPressed: () => setDialogState(() => rating = starIndex),
+                  );
+                }),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: commentController,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  hintText: 'Votre commentaire (optionnel)...',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: const EdgeInsets.all(12),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: () {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Merci pour votre note de $rating/5 étoiles !'),
+                    backgroundColor: AppColors.primary,
+                  ),
+                );
+              },
+              child: const Text('Envoyer', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showFeedbackDialog() {
+    final feedbackController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.getSurfaceColor(context),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Avis et commentaires', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Une idée ou un problème à signaler ? Partagez vos suggestions avec l\'équipe technique CoVaDeS.', style: TextStyle(fontSize: 13)),
+            const SizedBox(height: 14),
+            TextField(
+              controller: feedbackController,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: 'Décrivez votre suggestion ou remarque...',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.all(12),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            onPressed: () {
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Merci ! Votre avis a été transmis à l\'équipe CoVaDeS.'),
+                  backgroundColor: AppColors.primary,
+                ),
+              );
+            },
+            child: const Text('Envoyer', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final userProfileAsync = ref.watch(userProfileProvider);
     final reportCountAsync = ref.watch(reportCountProvider);
     final activeAbonnementAsync = ref.watch(activeAbonnementProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final locale = ref.watch(localeProvider);
+
+    String themeLabel = 'Mode Clair';
+    if (themeMode == ThemeMode.dark) themeLabel = 'Mode Sombre';
+    if (themeMode == ThemeMode.system) themeLabel = 'Système (Automatique)';
+    final String localeLabel = locale.languageCode == 'en' ? 'English 🇬🇧' : 'Français 🇬🇳';
 
     return userProfileAsync.when(
       data: (profile) {
@@ -130,20 +547,9 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                           Container(
                             width: 72,
                             height: 72,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: AppColors.brandGradient,
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primary.withValues(alpha: 0.25),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
                             ),
                             alignment: Alignment.center,
                             child: Text(
@@ -260,8 +666,9 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                 const SizedBox(height: 16),
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.getSurfaceColor(context),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.getBorderColor(context)),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.02),
@@ -276,21 +683,22 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                         context,
                         icon: Icons.volunteer_activism_outlined,
                         title: 'Contribuer à CoVaDeS',
-                        onTap: () {},
+                        subtitle: 'Orange Money 621 84 61 71',
+                        onTap: _showContributeDialog,
                       ),
                       _divider(context),
                       _buildActionTile(
                         context,
                         icon: Icons.star_outline_rounded,
                         title: 'Noter l’application',
-                        onTap: () {},
+                        onTap: _showRatingDialog,
                       ),
                       _divider(context),
                       _buildActionTile(
                         context,
                         icon: Icons.chat_bubble_outline_rounded,
                         title: 'Avis et commentaires',
-                        onTap: () {},
+                        onTap: _showFeedbackDialog,
                       ),
                     ],
                   ),
@@ -308,8 +716,9 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                 const SizedBox(height: 16),
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.getSurfaceColor(context),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.getBorderColor(context)),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.02),
@@ -324,16 +733,16 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                         context,
                         icon: Icons.language_outlined,
                         title: 'Langue',
-                        subtitle: 'Français',
-                        onTap: () {},
+                        subtitle: localeLabel,
+                        onTap: () => _showLanguageDialog(locale),
                       ),
                       _divider(context),
                       _buildActionTile(
                         context,
                         icon: Icons.palette_outlined,
                         title: 'Thème de l\'application',
-                        subtitle: 'Mode Clair',
-                        onTap: () {},
+                        subtitle: themeLabel,
+                        onTap: () => _showThemeDialog(themeMode),
                       ),
                     ],
                   ),

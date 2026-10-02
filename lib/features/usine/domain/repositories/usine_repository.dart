@@ -1,3 +1,4 @@
+import 'dart:io';
 import '../models/factory_product.dart';
 import '../models/available_material.dart';
 
@@ -8,8 +9,10 @@ abstract class UsineRepository {
     required String factoryId,
     required double amount,
   });
-  Future<void> createProduct(FactoryProduct product);
+  Future<void> createProduct(FactoryProduct product, {File? imageFile});
+  Future<void> markMaterialRecovered(String materialId);
   Future<List<FactoryProduct>> getFactoryProducts(String factoryId);
   Future<Map<String, dynamic>> getFactoryStats(String factoryId);
   Future<List<Map<String, dynamic>>> getFactoryOrders(String factoryId);
+  Future<void> updateOrderStatus(String orderId, String status);
 }

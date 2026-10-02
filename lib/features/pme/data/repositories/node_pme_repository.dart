@@ -3,10 +3,10 @@ import '../../../../core/services/token_storage_service.dart';
 import '../../domain/models/pme_models.dart';
 import '../../domain/repositories/pme_repository.dart';
 
-class SupabasePmeRepository implements PmeRepository {
+class NodePmeRepository implements PmeRepository {
   final ApiClient _apiClient = ApiClient();
 
-  SupabasePmeRepository([dynamic _]);
+  NodePmeRepository([dynamic _]);
 
   @override
   Future<PmeProfile?> getPmeProfile() async {

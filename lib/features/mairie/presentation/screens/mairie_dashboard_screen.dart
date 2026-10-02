@@ -16,6 +16,7 @@ class MairieDashboardScreen extends ConsumerWidget {
     final pendingAsync = ref.watch(mairiePendingReportsCountProvider);
     final resolvedAsync = ref.watch(mairieResolvedReportsCountProvider);
     final globalStatsAsync = ref.watch(mairieGlobalStatsProvider);
+    final pmesAsync = ref.watch(mairiePmesProvider);
     final zttsAsync = ref.watch(mairieZttsProvider);
 
     return Scaffold(
@@ -29,6 +30,7 @@ class MairieDashboardScreen extends ConsumerWidget {
             ref.invalidate(mairiePendingReportsCountProvider);
             ref.invalidate(mairieResolvedReportsCountProvider);
             ref.invalidate(mairieGlobalStatsProvider);
+            ref.invalidate(mairiePmesProvider);
             ref.invalidate(mairieZttsProvider);
           },
           child: CustomScrollView(
@@ -40,10 +42,10 @@ class MairieDashboardScreen extends ConsumerWidget {
                     _buildHeader(context, profileAsync),
                     const SizedBox(height: 24),
 
-                    // Actions Rapides (including Centres ZTT)
+                    // Actions Rapides (including Centres ZTT & Équipes PME)
                     _buildSectionHeader('Gestion & Contrôle Municipal', () {}),
                     const SizedBox(height: 12),
-                    _buildQuickActions(context, zttsAsync),
+                    _buildQuickActions(context, pmesAsync, zttsAsync),
                     const SizedBox(height: 28),
 
                     // Vue globale de l'écosystème
@@ -128,9 +130,39 @@ class MairieDashboardScreen extends ConsumerWidget {
         final totalZttWeightTons = (stats['totalZttWeightTons'] as num?)?.toDouble() ?? 0.0;
         final totalRecycledTons = (stats['totalRecycledTons'] as num?)?.toDouble() ?? 0.0;
         final recyclingRate = (stats['recyclingRate'] as num?)?.toDouble() ?? 0.0;
+        final pendingPmes = (stats['pendingPmesCount'] as num?)?.toInt() ?? 0;
+        final pendingZtts = (stats['pendingZttsCount'] as num?)?.toInt() ?? 0;
+        final totalPending = (stats['pendingValidationsCount'] as num?)?.toInt() ?? (pendingPmes + pendingZtts);
 
         return Column(
           children: [
+            if (totalPending > 0) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF9E6),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFFD56B)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.pending_actions_rounded, color: Color(0xFFD97706), size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Attention : $totalPending dossier${totalPending > 1 ? 's' : ''} en attente de validation ($pendingPmes PME, $pendingZtts ZTT).',
+                        style: const TextStyle(
+                          color: Color(0xFF92400E),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             Row(
               children: [
                 Expanded(
@@ -139,8 +171,8 @@ class MairieDashboardScreen extends ConsumerWidget {
                     value: '$factoriesCount inscrite${factoriesCount > 1 ? 's' : ''}',
                     subtitle: 'Filières de valorisation',
                     icon: Icons.factory_outlined,
-                    color: const Color(0xFF1565C0),
-                    bg: const Color(0xFFE3F2FD),
+                    color: AppColors.primary,
+                    bg: AppColors.primary.withValues(alpha: 0.12),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -150,8 +182,8 @@ class MairieDashboardScreen extends ConsumerWidget {
                     value: '$recyclingRate%',
                     subtitle: 'Rapport tri / recyclage',
                     icon: Icons.eco_outlined,
-                    color: const Color(0xFF2E7D32),
-                    bg: const Color(0xFFE8F5E9),
+                    color: AppColors.primary,
+                    bg: AppColors.primary.withValues(alpha: 0.12),
                   ),
                 ),
               ],
@@ -165,8 +197,8 @@ class MairieDashboardScreen extends ConsumerWidget {
                     value: '${totalZttWeightTons.toStringAsFixed(1)} Tonnes',
                     subtitle: 'Matières enregistrées',
                     icon: Icons.scale_outlined,
-                    color: const Color(0xFFE65100),
-                    bg: const Color(0xFFFFF3E0),
+                    color: AppColors.primary,
+                    bg: AppColors.primary.withValues(alpha: 0.12),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -176,8 +208,8 @@ class MairieDashboardScreen extends ConsumerWidget {
                     value: '${totalRecycledTons.toStringAsFixed(1)} Tonnes',
                     subtitle: 'Transformé et valorisé',
                     icon: Icons.transform_outlined,
-                    color: const Color(0xFF6A1B9A),
-                    bg: const Color(0xFFF3E5F5),
+                    color: AppColors.primary,
+                    bg: AppColors.primary.withValues(alpha: 0.12),
                   ),
                 ),
               ],
@@ -222,16 +254,10 @@ class MairieDashboardScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                child: Icon(icon, color: color, size: 18),
-              ),
-              Icon(Icons.trending_up, size: 16, color: color),
-            ],
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+            child: Icon(icon, color: color, size: 18),
           ),
           const SizedBox(height: 10),
           Text(
@@ -326,10 +352,23 @@ class MairieDashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildQuickActions(BuildContext context, AsyncValue<List<Map<String, dynamic>>> zttsAsync) {
+  Widget _buildQuickActions(
+    BuildContext context,
+    AsyncValue<List<Map<String, dynamic>>> pmesAsync,
+    AsyncValue<List<Map<String, dynamic>>> zttsAsync,
+  ) {
+    final pmes = pmesAsync.value ?? [];
+    final pendingPmeCount = pmes.where((p) {
+      final info = (p['pmeInfo'] ?? p['pme_info']) as Map?;
+      final s = (info?['validationStatus'] ?? info?['validation_status'] ?? p['validationStatus'] ?? '').toString().toLowerCase();
+      final active = p['isActive'] ?? p['is_active'] ?? true;
+      return s == 'pending' || (s.isEmpty && !active);
+    }).length;
+
     final ztts = zttsAsync.value ?? [];
     final pendingZttCount = ztts.where((z) {
-      final s = (z['validationStatus'] ?? z['validation_status'] ?? '').toString().toLowerCase();
+      final info = (z['zttInfo'] ?? z['ztt_info']) as Map?;
+      final s = (info?['validationStatus'] ?? info?['validation_status'] ?? z['validationStatus'] ?? '').toString().toLowerCase();
       final active = z['isActive'] ?? z['is_active'] ?? true;
       return s == 'pending' || (s.isEmpty && !active);
     }).length;
@@ -349,7 +388,8 @@ class MairieDashboardScreen extends ConsumerWidget {
           child: _QuickActionCard(
             icon: Icons.group_outlined,
             title: 'Équipes PME',
-            color: Colors.purple,
+            badgeCount: pendingPmeCount,
+            color: AppColors.primary,
             onTap: () => context.push('/mairie/pmes'),
           ),
         ),
@@ -359,7 +399,7 @@ class MairieDashboardScreen extends ConsumerWidget {
             icon: Icons.recycling_outlined,
             title: 'Centres ZTT',
             badgeCount: pendingZttCount,
-            color: const Color(0xFF2E7D32),
+            color: AppColors.primary,
             onTap: () => context.push('/mairie/ztts'),
           ),
         ),
@@ -368,7 +408,7 @@ class MairieDashboardScreen extends ConsumerWidget {
           child: _QuickActionCard(
             icon: Icons.map_outlined,
             title: 'Carte GPS',
-            color: Colors.blue,
+            color: AppColors.primary,
             onTap: () => context.go('/mairie/carte'),
           ),
         ),
@@ -560,10 +600,10 @@ class _QuickActionCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
+                    color: AppColors.primary.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: color, size: 22),
+                  child: Icon(icon, color: AppColors.primary, size: 22),
                 ),
                 if (badgeCount != null && badgeCount! > 0)
                   Positioned(

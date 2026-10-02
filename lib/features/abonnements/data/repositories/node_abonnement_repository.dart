@@ -2,10 +2,10 @@ import '../../../../core/services/api_client.dart';
 import '../../domain/repositories/abonnement_repository.dart';
 import '../models/abonnement_model.dart';
 
-class SupabaseAbonnementRepository implements AbonnementRepository {
+class NodeAbonnementRepository implements AbonnementRepository {
   final ApiClient _apiClient = ApiClient();
 
-  SupabaseAbonnementRepository([dynamic _]);
+  NodeAbonnementRepository([dynamic _]);
 
   @override
   Future<List<Map<String, dynamic>>> getAvailablePMEs({
@@ -112,6 +112,7 @@ class SupabaseAbonnementRepository implements AbonnementRepository {
     }
   }
 
+  @override
   Future<void> sendPrestationRequest({
     required String pmeId,
     required String eventType,

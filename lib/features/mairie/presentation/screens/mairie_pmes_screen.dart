@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/error_handler.dart';
-import '../../data/repositories/supabase_mairie_repository.dart';
 import '../providers/mairie_providers.dart';
 
 /// Écran mairie : validation des PME de la commune.

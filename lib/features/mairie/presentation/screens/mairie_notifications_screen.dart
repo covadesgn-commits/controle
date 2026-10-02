@@ -18,15 +18,7 @@ class MairieNotificationsScreen extends ConsumerWidget {
     }
   }
 
-  Color _colorForType(String type) {
-    switch (type) {
-      case 'pme_registration': return AppColors.primary;
-      case 'pme_approved': return Colors.green;
-      case 'pme_rejected': return Colors.red;
-      case 'new_report': return Colors.orange;
-      default: return AppColors.primary;
-    }
-  }
+  Color _colorForType(String type) => AppColors.primary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/providers/location_provider.dart';
 import '../../../../core/utils/error_handler.dart';
-import '../../data/repositories/supabase_citoyen_repository.dart';
+import '../../data/repositories/citoyen_repository.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../widgets/voice_note_recorder.dart';
 
 class ReportWasteScreen extends ConsumerStatefulWidget {
   const ReportWasteScreen({super.key});
@@ -24,6 +25,8 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
   final _addressController = TextEditingController();
 
   File? _selectedImage;
+  File? _recordedAudio;
+  int _audioDuration = 0;
   bool _isLoading = false;
   bool _isLoadingLocation = false;
   final bool _useAI = false;
@@ -186,6 +189,8 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
         lat: _lat,
         lng: _lng,
         imageFile: _selectedImage!,
+        audioFile: _recordedAudio,
+        audioDurationSeconds: _audioDuration,
       );
 
       if (mounted) {
@@ -665,31 +670,45 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
 
               const SizedBox(height: 16),
 
-              // Description Card
+              // Description Card & Message Vocal
               _buildSectionCard(
-                title: 'Description & Précisions',
-                subtitle: 'Détails complémentaires pour faciliter la collecte',
+                title: 'Description & Message Vocal',
+                subtitle: 'Détails textuels ou note vocale pour guider la PME',
                 icon: Icons.notes_outlined,
-                child: TextFormField(
-                  controller: _descController,
-                  decoration: InputDecoration(
-                    hintText: 'Ex: Présence d\'eaux stagnantes, accessibilité pour camion...',
-                    filled: true,
-                    fillColor: AppColors.getSurfaceColor(context),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: AppColors.getBorderColor(context)),
+                child: Column(
+                  children: [
+                    TextFormField(
+                      controller: _descController,
+                      decoration: InputDecoration(
+                        hintText: 'Ex: Présence d\'eaux stagnantes, accessibilité pour camion...',
+                        filled: true,
+                        fillColor: AppColors.getSurfaceColor(context),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: AppColors.getBorderColor(context)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: AppColors.getBorderColor(context)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        ),
+                      ),
+                      maxLines: 3,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: AppColors.getBorderColor(context)),
+                    const SizedBox(height: 14),
+                    VoiceNoteRecorder(
+                      initialAudioFile: _recordedAudio,
+                      onAudioChanged: (file, duration) {
+                        setState(() {
+                          _recordedAudio = file;
+                          _audioDuration = duration;
+                        });
+                      },
                     ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 2),
-                    ),
-                  ),
-                  maxLines: 3,
+                  ],
                 ),
               ),
 

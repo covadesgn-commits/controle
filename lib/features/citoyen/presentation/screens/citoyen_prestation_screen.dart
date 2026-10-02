@@ -6,7 +6,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../abonnements/presentation/providers/abonnement_providers.dart';
-import '../../../abonnements/data/repositories/supabase_abonnement_repository.dart';
 
 class CitoyenPrestationScreen extends ConsumerStatefulWidget {
   const CitoyenPrestationScreen({super.key});
@@ -418,7 +417,7 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
     if (confirmed != true) return;
 
     try {
-      final repo = ref.read(abonnementRepositoryProvider) as SupabaseAbonnementRepository;
+      final repo = ref.read(abonnementRepositoryProvider);
       await repo.sendPrestationRequest(
         pmeId: pmeId,
         eventType: _selectedEvent!,

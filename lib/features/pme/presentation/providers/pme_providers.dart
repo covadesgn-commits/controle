@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/models/pme_models.dart';
 import '../../domain/repositories/pme_repository.dart';
-import '../../data/repositories/supabase_pme_repository.dart';
+import '../../data/repositories/node_pme_repository.dart';
 
 final pmeRepositoryProvider = Provider<PmeRepository>((ref) {
-  return SupabasePmeRepository();
+  return NodePmeRepository();
 });
 
 final pmeProfileProvider = FutureProvider<PmeProfile?>((ref) async {

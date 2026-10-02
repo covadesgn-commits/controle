@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/repositories/supabase_mairie_repository.dart';
+import '../../data/repositories/node_mairie_repository.dart';
 import '../../domain/models/mairie_map_marker.dart';
+
+export '../../data/repositories/node_mairie_repository.dart' show mairieRepositoryProvider;
 
 final mairieRecentReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final repository = ref.watch(mairieRepositoryProvider);
