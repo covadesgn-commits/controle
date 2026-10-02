@@ -37,11 +37,13 @@ class CitoyenRepository {
     required double lng,
     required String address,
     required File imageFile,
+    File? audioFile,
+    int? audioDurationSeconds,
     String? commune,
     String? quartier,
     String priority = 'moyenne',
   }) async {
-    final formData = FormData.fromMap({
+    final Map<String, dynamic> dataMap = {
       'category': category.toLowerCase(),
       'size': size.toLowerCase(),
       'description': description,
@@ -55,7 +57,19 @@ class CitoyenRepository {
         imageFile.path,
         filename: imageFile.path.split('/').last,
       ),
-    });
+    };
+
+    if (audioFile != null) {
+      dataMap['audio'] = await MultipartFile.fromFile(
+        audioFile.path,
+        filename: audioFile.path.split('/').last,
+      );
+      if (audioDurationSeconds != null && audioDurationSeconds > 0) {
+        dataMap['voiceNoteDuration'] = audioDurationSeconds;
+      }
+    }
+
+    final formData = FormData.fromMap(dataMap);
 
     final response = await _apiClient.post('/api/reports', data: formData);
     if (response.data['success'] != true) {
@@ -106,14 +120,64 @@ class CitoyenRepository {
             'id': p['_id'] ?? p['id'],
             'category': p['category'] ?? 'Général',
             'title': p['name'] ?? p['title'] ?? 'Sans nom',
+            'name': p['name'] ?? p['title'] ?? 'Sans nom',
+            'description': p['description'] ?? '',
             'price': '${p['price']} ${p['currency'] ?? 'GNF'}',
             'rawPrice': price,
             'isOnPromo': isOnPromo,
             'promoDiscount': promoDiscount,
             'promoPrice': promoPrice,
             'image': (images != null && images.isNotEmpty) ? images[0] : null,
+            'images': images ?? [],
+            'stock': (p['stock'] as num?)?.toInt() ?? 0,
+            'unit': p['unit'] ?? 'unité',
+            'currency': p['currency'] ?? 'GNF',
+            'recycledMaterialPercentage': (p['recycledMaterialPercentage'] as num?)?.toDouble() ?? 0.0,
+            'factory': p['factory'],
           };
         }).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<Map<String, dynamic>> createOrder({
+    required List<Map<String, dynamic>> items,
+    required Map<String, dynamic> shippingAddress,
+    String paymentMethod = 'orange_money',
+    String? paymentReference,
+  }) async {
+    try {
+      final response = await _apiClient.post('/api/orders', data: {
+        'items': items,
+        'shippingAddress': shippingAddress,
+        'paymentMethod': paymentMethod,
+        'paymentReference': paymentReference,
+      });
+      if (response.data['success'] == true) {
+        return {
+          'success': true,
+          'message': response.data['message'] ?? 'Commande validée avec succès',
+          'data': response.data['data'],
+        };
+      }
+      return {
+        'success': false,
+        'message': response.data['message'] ?? 'Erreur lors de la validation',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': e.toString(),
+      };
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getMyOrders() async {
+    try {
+      final response = await _apiClient.get('/api/orders/my-orders');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        return List<Map<String, dynamic>>.from(response.data['data']);
       }
     } catch (_) {}
     return [];

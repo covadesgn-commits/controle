@@ -29,16 +29,6 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
     'Sans intérêt': TextEditingController(),
   };
 
-  final Map<String, Color> _typeColors = {
-    'Plastique': const Color(0xFF00E676),
-    'Organique': const Color(0xFFFF9800),
-    'Verre': const Color(0xFF2196F3),
-    'Carton': const Color(0xFFD97706),
-    'Fer / Métal': const Color(0xFF64748B),
-    'Débris': const Color(0xFFEF4444),
-    'Sans intérêt': const Color(0xFFCBD5E1),
-  };
-
   final List<String> _lieux = [
     'Sélectionner un lieu',
     'Ratoma',
@@ -395,44 +385,29 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                     ..._typeControllers.entries.map((entry) {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12.0),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: _typeColors[entry.key],
-                                shape: BoxShape.circle,
-                              ),
+                        child: TextFormField(
+                          controller: entry.value,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            hintText: entry.key,
+                            hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
+                            filled: true,
+                            fillColor: const Color(0xFFF9FAFB),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextFormField(
-                                controller: entry.value,
-                                keyboardType: TextInputType.number,
-                                decoration: InputDecoration(
-                                  hintText: entry.key,
-                                  hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
-                                  filled: true,
-                                  fillColor: const Color(0xFFF9FAFB),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                  isDense: true,
-                                ),
-                                validator: (value) {
-                                  if (value != null && value.isNotEmpty) {
-                                    if (double.tryParse(value) == null) {
-                                      return 'Inv';
-                                    }
-                                  }
-                                  return null;
-                                },
-                              ),
-                            ),
-                          ],
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            isDense: true,
+                          ),
+                          validator: (value) {
+                            if (value != null && value.isNotEmpty) {
+                              if (double.tryParse(value) == null) {
+                                return 'Inv';
+                              }
+                            }
+                            return null;
+                          },
                         ),
                       );
                     }),

@@ -15,32 +15,51 @@ class AppColors {
   static const Color primaryDarker  = Color(0xFF2E5212); // Très foncé
   static const Color primaryDarkest = Color(0xFF1F360D); // Presque noir
 
-  // Dégradé officiel de la marque (remplace les anciens dégradés rouges)
-  static const List<Color> brandGradient = [
-    primary,
-    primaryLight,
-  ];
-
-  // Couleurs majeures de l'application : Vert naturel (#538D22) et Blanc (#FFFFFF)
+  // Couleurs majeures du mode clair : Vert uni (#538D22) et Blanc (#FFFFFF)
   static const Color background = Colors.white;
   static const Color white = Colors.white;
 
-  // Text Colors
+  // Couleurs du mode sombre : Thème épuré sans néon ni glow
+  static const Color darkBackground = Color(0xFF121212);
+  static const Color darkSurface = Color(0xFF1E1E1E);
+  static const Color darkCard = Color(0xFF252525);
+  static const Color darkBorder = Color(0xFF333333);
+  static const Color darkTextPrimary = Color(0xFFF9FAFB);
+  static const Color darkTextSecondary = Color(0xFF9CA3AF);
+  static const Color darkTextHint = Color(0xFF6B7280);
+
+  // Text Colors (Mode clair)
   static const Color textPrimary = Color(0xFF1F2937);
   static const Color textSecondary = Color(0xFF4B5563);
   static const Color textHint = Color(0xFF9CA3AF);
   
-  // Borders
+  // Borders (Mode clair)
   static const Color border = Color(0xFFE5E7EB);
   
   // Status Colors (sémantiques)
   static const Color success = Color(0xFF10B981);
   static const Color error = Color(0xFFEF4444);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color info = Color(0xFF3B82F6);
 
-  // Getters garantissant un fond blanc pur et net dans toute l'application
-  static Color getBackgroundColor(BuildContext context) => Colors.white;
-  static Color getSurfaceColor(BuildContext context) => Colors.white;
-  static Color getTextPrimaryColor(BuildContext context) => textPrimary;
-  static Color getTextSecondaryColor(BuildContext context) => textSecondary;
-  static Color getBorderColor(BuildContext context) => border;
+  // Getters dynamiques respectant le mode clair / sombre du contexte
+  static bool isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+
+  static Color getBackgroundColor(BuildContext context) =>
+      isDark(context) ? darkBackground : background;
+
+  static Color getSurfaceColor(BuildContext context) =>
+      isDark(context) ? darkSurface : white;
+
+  static Color getCardColor(BuildContext context) =>
+      isDark(context) ? darkCard : white;
+
+  static Color getTextPrimaryColor(BuildContext context) =>
+      isDark(context) ? darkTextPrimary : textPrimary;
+
+  static Color getTextSecondaryColor(BuildContext context) =>
+      isDark(context) ? darkTextSecondary : textSecondary;
+
+  static Color getBorderColor(BuildContext context) =>
+      isDark(context) ? darkBorder : border;
 }

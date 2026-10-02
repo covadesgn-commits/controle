@@ -2,14 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/location_provider.dart';
 import '../../../../core/services/token_storage_service.dart';
 import '../../data/models/abonnement_model.dart';
-import '../../data/repositories/supabase_abonnement_repository.dart';
+import '../../data/repositories/node_abonnement_repository.dart';
 import '../../domain/repositories/abonnement_repository.dart';
 import '../../domain/services/payment_service.dart';
 
 export '../../../../core/providers/location_provider.dart';
 
 final abonnementRepositoryProvider = Provider<AbonnementRepository>((ref) {
-  return SupabaseAbonnementRepository();
+  return NodeAbonnementRepository();
 });
 
 final paymentServiceProvider = Provider<PaymentService>((ref) {

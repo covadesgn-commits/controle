@@ -222,6 +222,8 @@ class WasteReport {
   final String category;
   final String size;
   final String? description;
+  final String? voiceNoteUrl;
+  final int voiceNoteDuration;
   final List<String> photos;
   final LatLng location;
   final String? address;
@@ -239,6 +241,8 @@ class WasteReport {
     required this.category,
     required this.size,
     this.description,
+    this.voiceNoteUrl,
+    this.voiceNoteDuration = 0,
     required this.photos,
     required this.location,
     this.address,
@@ -288,6 +292,7 @@ class WasteReport {
 
     lat = lat != 0.0 ? lat : ((json['location_coordinates_lat'] as num?)?.toDouble() ?? 0.0);
     lng = lng != 0.0 ? lng : ((json['location_coordinates_lng'] as num?)?.toDouble() ?? 0.0);
+
     address ??= json['location_address']?.toString();
     commune ??= json['location_commune']?.toString();
     quartier ??= json['location_quartier']?.toString();
@@ -302,6 +307,8 @@ class WasteReport {
       category: (json['category'] ?? '').toString(),
       size: (json['size'] ?? 'moyen').toString(),
       description: json['description']?.toString(),
+      voiceNoteUrl: (json['voiceNoteUrl'] ?? json['voice_note_url'])?.toString(),
+      voiceNoteDuration: (json['voiceNoteDuration'] ?? json['voice_note_duration'] as num?)?.toInt() ?? 0,
       photos: List<String>.from(json['photos'] ?? []),
       location: LatLng(lat, lng),
       address: address,

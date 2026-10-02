@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:dio/dio.dart';
 import '../../../../core/services/api_client.dart';
 import '../../domain/models/factory_product.dart';
 import '../../domain/models/available_material.dart';
@@ -35,8 +37,27 @@ class UsineRepositoryImpl implements UsineRepository {
   }
 
   @override
-  Future<void> createProduct(FactoryProduct product) async {
-    final response = await _apiClient.post('/api/factory/products', data: product.toJson());
+  Future<void> markMaterialRecovered(String materialId) async {
+    final response = await _apiClient.put('/api/factory/materials/$materialId/recover');
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Échec de la validation de récupération');
+    }
+  }
+
+  @override
+  Future<void> createProduct(FactoryProduct product, {File? imageFile}) async {
+    final dynamic requestData;
+    if (imageFile != null) {
+      final map = product.toJson();
+      map['images'] = await MultipartFile.fromFile(
+        imageFile.path,
+        filename: imageFile.path.split('/').last,
+      );
+      requestData = FormData.fromMap(map);
+    } else {
+      requestData = product.toJson();
+    }
+    final response = await _apiClient.post('/api/factory/products', data: requestData);
     if (response.data['success'] != true) {
       throw Exception(response.data['message'] ?? 'Échec de création du produit');
     }
@@ -78,5 +99,14 @@ class UsineRepositoryImpl implements UsineRepository {
       }
     } catch (_) {}
     return [];
+  }
+
+  @override
+  Future<void> updateOrderStatus(String orderId, String status) async {
+    try {
+      await _apiClient.put('/api/factory/orders/$orderId/status', data: {'status': status});
+    } catch (e) {
+      rethrow;
+    }
   }
 }

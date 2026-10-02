@@ -7,7 +7,6 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/profile_selection_screen.dart';
-import '../../features/auth/presentation/screens/quick_actions_page.dart';
 import '../../features/auth/presentation/screens/success_screen.dart';
 
 // Citoyen Screens
@@ -19,6 +18,9 @@ import '../../features/citoyen/presentation/screens/citoyen_profil_screen.dart';
 import '../../features/citoyen/presentation/screens/citoyen_notifications_screen.dart';
 import '../../features/citoyen/presentation/screens/pme_subscription_screen.dart';
 import '../../features/citoyen/presentation/screens/report_waste_screen.dart';
+import '../../features/citoyen/presentation/screens/product_detail_screen.dart';
+import '../../features/citoyen/presentation/screens/cart_screen.dart';
+import '../../features/citoyen/presentation/screens/citoyen_orders_screen.dart';
 import '../../features/abonnements/presentation/screens/subscription_summary_screen.dart';
 
 // Mairie Screens
@@ -38,11 +40,13 @@ import '../../shared/screens/chat_conversations_screen.dart';
 
 // Usine Screens
 import '../../features/usine/presentation/screens/usine_shell_screen.dart';
+import '../../features/usine/presentation/screens/usine_home_screen.dart';
 import '../../features/usine/presentation/screens/usine_matieres_screen.dart';
 import '../../features/usine/presentation/screens/usine_production_screen.dart';
 import '../../features/usine/presentation/screens/usine_commandes_screen.dart';
 import '../../features/usine/presentation/screens/usine_profil_screen.dart';
 import '../../features/usine/presentation/screens/usine_matiere_detail_screen.dart';
+import '../../features/usine/domain/models/available_material.dart';
 import '../../features/usine/presentation/screens/usine_commande_detail_screen.dart';
 import '../../features/usine/presentation/screens/usine_notifications_screen.dart';
 
@@ -132,6 +136,14 @@ final goRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/usine',
+              builder: (context, state) => const UsineHomeScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/usine/matieres',
               builder: (context, state) => const UsineMatieresScreen(),
             ),
           ],
@@ -377,7 +389,7 @@ final goRouter = GoRouter(
     ),
     GoRoute(
       path: '/quick_actions',
-      builder: (context, state) => const QuickActionsPage(),
+      redirect: (context, state) => '/profile_selection',
     ),
     GoRoute(
       path: '/login',
@@ -418,6 +430,24 @@ final goRouter = GoRouter(
       builder: (context, state) => const CitoyenNotificationsScreen(),
     ),
     GoRoute(
+      path: '/marketplace/product-detail',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) {
+        final product = state.extra as Map<String, dynamic>? ?? {};
+        return ProductDetailScreen(product: product);
+      },
+    ),
+    GoRoute(
+      path: '/cart',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const CartScreen(),
+    ),
+    GoRoute(
+      path: '/citoyen/commandes',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const CitoyenOrdersScreen(),
+    ),
+    GoRoute(
       path: '/mairie/notifications',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const MairieNotificationsScreen(),
@@ -431,12 +461,27 @@ final goRouter = GoRouter(
       path: '/usine/matiere_detail',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        final extras = state.extra as Map<String, dynamic>;
+        if (state.extra is AvailableMaterial) {
+          final m = state.extra as AvailableMaterial;
+          return UsineMatiereDetailScreen(
+            id: m.id,
+            type: m.material,
+            quantity: '${m.quantity} ${m.unit}',
+            provenance: m.zttInfo?['name'] ?? m.zttInfo?['companyName'] ?? 'ZTT Partenaire',
+            date: '',
+            pricePerUnit: m.pricePerUnit,
+            initialStatus: m.status,
+          );
+        }
+        final extras = state.extra as Map<String, dynamic>? ?? {};
         return UsineMatiereDetailScreen(
-          type: extras['type'] ?? '',
-          quantity: extras['quantity'] ?? '',
-          provenance: extras['provenance'] ?? '',
-          date: extras['date'] ?? '',
+          id: (extras['id'] ?? extras['_id'] ?? '').toString(),
+          type: (extras['type'] ?? extras['material'] ?? '').toString(),
+          quantity: (extras['quantity'] ?? '').toString(),
+          provenance: (extras['provenance'] ?? 'ZTT Partenaire').toString(),
+          date: (extras['date'] ?? '').toString(),
+          pricePerUnit: (extras['pricePerUnit'] as num?)?.toDouble() ?? 0.0,
+          initialStatus: (extras['status'] ?? 'disponible').toString(),
         );
       },
     ),
@@ -444,13 +489,9 @@ final goRouter = GoRouter(
       path: '/usine/commande_detail',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        final extras = state.extra as Map<String, dynamic>;
+        final extras = (state.extra as Map<String, dynamic>?) ?? {};
         return UsineCommandeDetailScreen(
-          product: extras['product'] ?? '',
-          quantity: extras['quantity'] ?? '',
-          status: extras['status'] ?? '',
-          date: extras['date'] ?? '',
-          clientName: extras['clientName'] ?? '',
+          order: extras,
         );
       },
     ),

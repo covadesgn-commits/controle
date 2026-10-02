@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import 'package:mobile/features/citoyen/presentation/widgets/voice_note_player.dart';
 import '../../domain/models/pme_models.dart';
 import '../providers/pme_providers.dart';
 
@@ -28,6 +29,8 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
   late String _citoyenName;
   String? _citoyenPhone;
   late String _description;
+  String? _voiceNoteUrl;
+  int _voiceNoteDuration = 0;
   late List<String> _photos;
   late DateTime _createdAt;
   bool _isUpdating = false;
@@ -52,6 +55,8 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
       _citoyenName = arg.citizenName ?? 'Citoyen';
       _citoyenPhone = arg.citizenPhone;
       _description = arg.description ?? 'Aucune précision complémentaire fournie.';
+      _voiceNoteUrl = arg.voiceNoteUrl;
+      _voiceNoteDuration = arg.voiceNoteDuration;
       _photos = arg.photos;
       _createdAt = arg.createdAt;
     } else if (arg is Map<String, dynamic>) {
@@ -66,6 +71,8 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
       _citoyenName = (arg['citoyen'] ?? arg['citizenName'] ?? 'Citoyen').toString();
       _citoyenPhone = arg['citizenPhone']?.toString() ?? arg['phone']?.toString();
       _description = (arg['description'] ?? 'Signalement citoyen enregistré.').toString();
+      _voiceNoteUrl = (arg['voiceNoteUrl'] ?? arg['voice_note_url'])?.toString();
+      _voiceNoteDuration = (arg['voiceNoteDuration'] ?? arg['voice_note_duration'] as num?)?.toInt() ?? 0;
       _photos = (arg['photos'] is List) ? List<String>.from(arg['photos']) : [];
       _createdAt = DateTime.now();
     } else {
@@ -80,6 +87,8 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
       _citoyenName = 'Citoyen';
       _citoyenPhone = null;
       _description = 'Signalement citoyen.';
+      _voiceNoteUrl = null;
+      _voiceNoteDuration = 0;
       _photos = [];
       _createdAt = DateTime.now();
     }
@@ -396,6 +405,13 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
           _buildDetailRow(Icons.access_time_outlined, 'Signalé le', formattedDate),
           const SizedBox(height: 14),
           _buildDetailRow(Icons.notes_outlined, 'Précisions citoyen', _description),
+          if (_voiceNoteUrl != null && _voiceNoteUrl!.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            VoiceNotePlayer(
+              audioUrl: _voiceNoteUrl!,
+              durationSeconds: _voiceNoteDuration,
+            ),
+          ],
         ],
       ),
     );

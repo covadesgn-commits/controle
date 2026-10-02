@@ -65,17 +65,7 @@ class QuickActionsPage extends StatelessWidget {
           ),
           // Calque lumineux blanc dégradé pour éclaircir considérablement le fond
           Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white.withValues(alpha: 0.90),
-                  const Color(0xFFF6FAF2).withValues(alpha: 0.93),
-                  Colors.white.withValues(alpha: 0.96),
-                ],
-              ),
-            ),
+            color: Colors.white.withValues(alpha: 0.94),
           ),
           SafeArea(
             child: Stack(

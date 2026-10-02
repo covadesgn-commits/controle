@@ -1,10 +1,24 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_client.dart';
+import '../services/token_storage_service.dart';
 import '../../shared/models/app_notification.dart';
 
-/// Notifications de l'utilisateur connecté via API REST.
-/// FutureProvider pour permettre le rafraîchissement via ref.invalidate().
+/// Notifications de l'utilisateur connecté via API REST MongoDB.
+/// Synchronisé en temps réel grâce à une auto-invalidation périodique (toutes les 10s)
+/// tant que l'utilisateur est connecté et que le provider est écouté.
 final userNotificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
+  final timer = Timer(const Duration(seconds: 10), () {
+    if (TokenStorageService.isLoggedIn) {
+      ref.invalidateSelf();
+    }
+  });
+  ref.onDispose(() => timer.cancel());
+
+  if (!TokenStorageService.isLoggedIn) {
+    return [];
+  }
+
   try {
     final response = await ApiClient().get('/api/users/notifications');
     if (response.data['success'] == true && response.data['data'] != null) {

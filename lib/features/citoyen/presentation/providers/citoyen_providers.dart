@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/repositories/supabase_citoyen_repository.dart';
+import '../../data/repositories/citoyen_repository.dart';
 
 final recentReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final repository = ref.watch(citoyenRepositoryProvider);
@@ -33,7 +33,7 @@ final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
     combined.add({
       'type': 'Signalement',
       'description': 'Déchets ${r["category"] ?? "divers"} signalé',
-      'date': rawDate != null ? rawDate.toString() : null,
+      'date': rawDate?.toString(),
       'status': r['status'],
       'icon': 'delete_forever_outlined',
     });
@@ -50,7 +50,7 @@ final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
     combined.add({
       'type': 'Abonnement',
       'description': "Abonné à $pmeName",
-      'date': rawDate != null ? rawDate.toString() : null,
+      'date': rawDate?.toString(),
       'status': s['statut'] ?? s['status'],
       'icon': 'business_center_outlined',
     });
@@ -85,4 +85,9 @@ final activePMESubscriptionProvider = FutureProvider<String?>((ref) async {
 final userProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getProfile();
+});
+
+final myOrdersProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final repository = ref.watch(citoyenRepositoryProvider);
+  return repository.getMyOrders();
 });

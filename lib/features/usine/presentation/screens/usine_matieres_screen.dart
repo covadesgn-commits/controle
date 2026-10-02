@@ -58,15 +58,43 @@ class UsineMatieresScreen extends ConsumerWidget {
                   onTap: () {
                     context.push('/usine/matiere_detail', extra: material);
                   },
-                  onReserve: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${material.material} réservé avec succès !')),
-                    );
+                  onReserve: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await ref.read(usineRepositoryProvider).buyMaterial(
+                        materialId: material.id,
+                        factoryId: '',
+                        amount: material.pricePerUnit * material.quantity,
+                      );
+                      ref.invalidate(availableMaterialsProvider);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text('${material.material} réservé avec succès ! Transmis au ZTT.'),
+                          backgroundColor: AppColors.primary,
+                        ),
+                      );
+                    } catch (e) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                      );
+                    }
                   },
-                  onRetrieve: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Récupération de ${material.material} initiée !')),
-                    );
+                  onRetrieve: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await ref.read(usineRepositoryProvider).markMaterialRecovered(material.id);
+                      ref.invalidate(availableMaterialsProvider);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text('Récupération de ${material.material} confirmée !'),
+                          backgroundColor: const Color(0xFF2E7D32),
+                        ),
+                      );
+                    } catch (e) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                      );
+                    }
                   },
                 );
               },

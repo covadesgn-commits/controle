@@ -45,4 +45,6 @@ class AvailableMaterial {
       status: (json['status'] ?? 'disponible').toString(),
     );
   }
+
+  String get zttName => zttInfo?['name'] ?? zttInfo?['centerName'] ?? zttInfo?['companyName'] ?? 'ZTT Partenaire';
 }

@@ -15,10 +15,21 @@ abstract class AbonnementRepository {
   /// Récupère les détails d'une PME pour l'écran récapitulatif.
   Future<Map<String, dynamic>?> getPmeDetails(String pmeId);
 
-  /// Traite le paiement et crée l'abonnement (via RPC Supabase).
+  /// Traite le paiement et crée l'abonnement via l'API backend.
   Future<PaiementResult> processSubscriptionPayment({
     required String pmeId,
     required double amount,
+  });
+
+  /// Transmet une demande de prestation pour un événement à la PME sélectionnée.
+  Future<void> sendPrestationRequest({
+    required String pmeId,
+    required String eventType,
+    required String wasteType,
+    required String peopleCount,
+    required String city,
+    required String commune,
+    String? notes,
   });
 
   /// Historique des abonnements du citoyen.
@@ -59,4 +70,20 @@ class PaiementResult {
       pmeOrangeMoney: json['pme_orange_money'] as String?,
     );
   }
+}
+
+class AlreadySubscribedException implements Exception {
+  final String message;
+  AlreadySubscribedException([this.message = 'Vous avez déjà un abonnement actif.']);
+
+  @override
+  String toString() => message;
+}
+
+class NoActiveSubscriptionException implements Exception {
+  final String message;
+  NoActiveSubscriptionException([this.message = 'Aucun abonnement actif trouvé.']);
+
+  @override
+  String toString() => message;
 }
