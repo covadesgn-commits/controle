@@ -1,63 +1,121 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../widgets/custom_button.dart';
+import '../providers/usine_providers.dart';
 
-class UsineCommandeDetailScreen extends StatelessWidget {
-  final String product;
-  final String quantity;
-  final String status;
-  final String date;
-  final String clientName;
+class UsineCommandeDetailScreen extends ConsumerStatefulWidget {
+  final Map<String, dynamic> order;
 
   const UsineCommandeDetailScreen({
     super.key,
-    required this.product,
-    required this.quantity,
-    required this.status,
-    required this.date,
-    required this.clientName,
+    required this.order,
   });
 
   @override
-  Widget build(BuildContext context) {
-    Color statusColor;
-    if (status.toLowerCase().contains('livrée')) {
-      statusColor = AppColors.success;
-    } else if (status.toLowerCase().contains('validée')) {
-      statusColor = Colors.blue;
-    } else {
-      statusColor = Colors.orange;
+  ConsumerState<UsineCommandeDetailScreen> createState() => _UsineCommandeDetailScreenState();
+}
+
+class _UsineCommandeDetailScreenState extends ConsumerState<UsineCommandeDetailScreen> {
+  late String _currentStatus;
+  bool _isUpdating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentStatus = (widget.order['orderStatus'] ?? widget.order['status'] ?? 'confirmed').toString();
+  }
+
+  Future<void> _updateStatus(String newStatus) async {
+    final orderId = (widget.order['_id'] ?? widget.order['id'] ?? '').toString();
+    if (orderId.isEmpty) return;
+
+    setState(() => _isUpdating = true);
+    try {
+      await ref.read(usineRepositoryProvider).updateOrderStatus(orderId, newStatus);
+      setState(() {
+        _currentStatus = newStatus;
+        widget.order['orderStatus'] = newStatus;
+        widget.order['status'] = newStatus;
+      });
+      ref.invalidate(factoryOrdersProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              newStatus == 'delivered'
+                  ? 'Commande marquée comme livrée !'
+                  : 'Commande marquée en cours de préparation !',
+            ),
+            backgroundColor: AppColors.primary,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUpdating = false);
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currencyFormat = NumberFormat('#,###', 'fr_FR');
+    final order = widget.order;
+
+    final orderId = (order['_id'] ?? order['id'] ?? '').toString();
+    final shortId = orderId.length > 8 ? orderId.substring(orderId.length - 8) : orderId;
+
+    final buyer = order['buyer'] as Map<String, dynamic>?;
+    final shippingAddress = order['shippingAddress'] as Map<String, dynamic>?;
+
+    final clientName = buyer?['name'] ?? order['users']?['name'] ?? 'Client CoVaDeS';
+    final clientPhone = buyer?['phone'] ?? shippingAddress?['phone'] ?? 'Non renseigné';
+    final street = shippingAddress?['address'] ?? 'Adresse principale';
+    final commune = shippingAddress?['commune'] ?? buyer?['location']?['commune'] ?? 'Ratoma';
+    final city = shippingAddress?['city'] ?? buyer?['location']?['city'] ?? 'Conakry';
+
+    final paymentMethod = order['paymentMethod'] ?? 'orange_money';
+    final paymentRef = order['paymentReference'] ?? '';
+    final totalAmount = (order['totalAmount'] as num?)?.toInt() ?? 0;
+
+    final rawDate = order['createdAt'] ?? order['createdat'];
+    final dateFormatted = rawDate != null
+        ? DateTime.tryParse(rawDate.toString())?.toString().split('.')[0] ?? ''
+        : '';
+
+    final items = (order['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+
+    final isDelivered = _currentStatus.toLowerCase().contains('livr') || _currentStatus == 'delivered';
+    final isProcessing = _currentStatus.toLowerCase().contains('processing') || _currentStatus.toLowerCase().contains('cours');
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
-        title: const Text(
-          'Détail de la commande',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          'Détail Commande #$shortId',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: AppColors.getSurfaceColor(context),
+        foregroundColor: AppColors.getTextPrimaryColor(context),
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Commande Info
+            // Status & Reference Header
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: AppColors.getSurfaceColor(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.getBorderColor(context)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,145 +124,327 @@ class UsineCommandeDetailScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.1),
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 22),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          status,
-                          style: TextStyle(
+                          isDelivered ? 'Livrée' : (isProcessing ? 'En préparation' : 'Confirmée'),
+                          style: const TextStyle(
                             fontSize: 12,
-                            color: statusColor,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
-                      Text(
-                        date,
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Text(
-                    product,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
+                    'Référence : #$orderId',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Quantité: $quantity',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
+                  if (dateFormatted.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Passée le : $dateFormatted',
+                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            
-            // Client Info
+
+            const SizedBox(height: 20),
+
+            // Buyer Information
             const Text(
-              'Informations Client',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
+              'Informations de Livraison & Contact',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                color: AppColors.getSurfaceColor(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.getBorderColor(context)),
               ),
-              child: Row(
+              child: Column(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.person, color: AppColors.primary),
-                  ),
-                  const SizedBox(width: 16),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
                     children: [
-                      Text(
-                        clientName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.person_outline, color: AppColors.primary, size: 20),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              clientName,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Téléphone : $clientPhone',
+                              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                            ),
+                          ],
                         ),
                       ),
-                      const Text(
-                        'Conakry, Guinée',
-                        style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    ],
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Divider(),
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.location_on_outlined, color: AppColors.primary, size: 20),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$commune, $city',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              street,
+                              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            
-            // Actions
-            const Text(
-              'Actions',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+
+            const SizedBox(height: 20),
+
+            // Items List
+            Text(
+              'Articles Commandés (${items.length})',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.getSurfaceColor(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.getBorderColor(context)),
+              ),
+              child: items.isEmpty
+                  ? const Text('Aucun détail d\'article.')
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const Divider(height: 20),
+                      itemBuilder: (context, idx) {
+                        final it = items[idx];
+                        final itName = it['name'] ?? 'Article Marketplace';
+                        final itPrice = (it['price'] as num?)?.toInt() ?? 0;
+                        final itQty = (it['quantity'] as num?)?.toInt() ?? 1;
+                        final itSub = (it['subtotal'] as num?)?.toInt() ?? (itPrice * itQty);
+                        final itImg = it['image'] as String?;
+
+                        return Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                color: AppColors.primary.withValues(alpha: 0.08),
+                                child: (itImg != null && itImg.startsWith('http'))
+                                    ? Image.network(itImg, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 20))
+                                    : const Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 20),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    itName,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '$itQty x ${currencyFormat.format(itPrice)} GNF',
+                                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '${currencyFormat.format(itSub)} GNF',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primary),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Financial Summary & Payment
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.getSurfaceColor(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.getBorderColor(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Mode de règlement :', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                      Text(
+                        paymentMethod == 'orange_money' ? 'Orange Money Guinée' : 'À la livraison',
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                  if (paymentRef.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Réf. Paiement :', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                        Text(paymentRef, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ],
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10),
+                    child: Divider(),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'TOTAL REÇU',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
+                      Text(
+                        '${currencyFormat.format(totalAmount)} GNF',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            if (status.toLowerCase().contains('attente')) ...[
-              CustomButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Commande pour $clientName validée !')),
-                  );
-                },
-                text: 'Valider la commande',
-              ),
-            ] else if (status.toLowerCase().contains('validée')) ...[
-              CustomButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Commande marquée comme livrée !')),
-                  );
-                },
-                text: 'Marquer comme livrée',
+
+            const SizedBox(height: 28),
+
+            // Operational Action Buttons
+            if (!isDelivered) ...[
+              if (!isProcessing) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: _isUpdating ? null : () => _updateStatus('processing'),
+                    icon: const Icon(Icons.inventory_outlined, color: AppColors.primary),
+                    label: const Text(
+                      'Marquer en cours de préparation',
+                      style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.primary),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: _isUpdating ? null : () => _updateStatus('delivered'),
+                  icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+                  label: _isUpdating
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text(
+                          'Valider et Marquer comme livrée',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 15),
+                        ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
               ),
             ] else ...[
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.check_circle, color: AppColors.success),
-                    SizedBox(width: 12),
+                    Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 24),
+                    SizedBox(width: 10),
                     Text(
-                      'Cette commande a été livrée.',
-                      style: TextStyle(color: AppColors.success, fontWeight: FontWeight.bold),
+                      'Commande entièrement livrée au client',
+                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                   ],
                 ),
               ),
             ],
+            const SizedBox(height: 20),
           ],
         ),
       ),

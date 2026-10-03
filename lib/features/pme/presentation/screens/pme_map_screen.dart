@@ -127,11 +127,7 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
                     onTap: () {
                       context.push(
                         '/dashboard-pme/carte/details',
-                        extra: {
-                          'citoyen': report.citizenId,
-                          'location': '${report.location.latitude}, ${report.location.longitude}',
-                          'image': report.photos.isNotEmpty ? report.photos.first : null,
-                        },
+                        extra: report,
                       );
                     },
                     child: Container(
@@ -231,7 +227,7 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
                     ),
                     child: IconButton(
                       onPressed: () {},
-                      icon: const Icon(FontAwesomeIcons.bell, color: Colors.black, size: 22),
+                      icon: const FaIcon(FontAwesomeIcons.bell, color: Colors.black, size: 22),
                     ),
                   ),
                 ],

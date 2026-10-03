@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/subscription_constants.dart';
-import '../../../../core/services/location_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/error_handler.dart';
+import '../../../../core/services/token_storage_service.dart';
 import '../../../abonnements/presentation/providers/abonnement_providers.dart';
 
 class PmeSubscriptionScreen extends ConsumerStatefulWidget {
@@ -14,176 +15,43 @@ class PmeSubscriptionScreen extends ConsumerStatefulWidget {
 }
 
 class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
-  bool _isLocating = false;
-  String? _errorMessage;
-  String? _detectedCommune;
-  String? _detectedQuartier;
-  bool _locationReady = false;
+  String _userCommune = 'Kaloum';
+  String _userCity = 'Conakry';
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showLocationPermissionDialog());
+    _loadUserLocation();
   }
 
-  Future<void> _showLocationPermissionDialog() async {
-    if (!mounted) return;
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (contextDialog) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const Icon(Icons.location_on, color: AppColors.primary, size: 28),
-            const SizedBox(width: 8),
-            Text(
-              'Localisation requise',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.getTextPrimaryColor(context),
-              ),
-            ),
-          ],
-        ),
-        content: const Text(
-          'Autoriser CoVaDeS à accéder à votre position pour identifier votre zone de collecte et afficher les PME disponibles près de chez vous.',
-          style: TextStyle(height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(contextDialog);
-              if (mounted) Navigator.pop(context);
-            },
-            child: const Text('Annuler', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () {
-              Navigator.pop(contextDialog);
-              _requestLocation();
-            },
-            child: const Text('Autoriser', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _requestLocation() async {
-    setState(() {
-      _isLocating = true;
-      _errorMessage = null;
-      _locationReady = false;
-    });
-
-    try {
-      final locationService = ref.read(locationServiceProvider);
-      final location = await locationService.getCurrentLocation();
-
-      ref.read(citizenLocationProvider.notifier).state = location;
-
+  Future<void> _loadUserLocation() async {
+    final userData = await TokenStorageService.getUserData();
+    if (userData != null && mounted) {
       setState(() {
-        _detectedCommune = location.commune;
-        _detectedQuartier = location.quartier;
-        _locationReady = true;
-        _isLocating = false;
-      });
-    } on LocationException catch (e) {
-      setState(() {
-        _errorMessage = e.message;
-        _isLocating = false;
-      });
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'Erreur de localisation : $e';
-        _isLocating = false;
+        if (userData['location'] is Map) {
+          _userCommune = userData['location']['commune']?.toString() ?? 'Kaloum';
+          _userCity = userData['location']['city']?.toString() ?? 'Conakry';
+        } else {
+          _userCommune = userData['commune']?.toString() ?? 'Kaloum';
+          _userCity = userData['city']?.toString() ?? 'Conakry';
+        }
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLocating) {
-      return const Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircularProgressIndicator(color: AppColors.primary),
-              SizedBox(height: 16),
-              Text(
-                'Détection de votre localisation...',
-                style: TextStyle(fontWeight: FontWeight.w500),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_errorMessage != null) {
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('Abonnement PME'),
-          backgroundColor: AppColors.getBackgroundColor(context),
-          foregroundColor: AppColors.textPrimary,
-          elevation: 0,
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.location_off, size: 64, color: AppColors.error),
-                const SizedBox(height: 16),
-                Text(
-                  _errorMessage!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-                  onPressed: _requestLocation,
-                  child: const Text('Réessayer', style: TextStyle(color: Colors.white)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (!_locationReady) {
-      return Scaffold(
-        backgroundColor: AppColors.getBackgroundColor(context),
-        appBar: AppBar(
-          title: const Text('Abonnement PME'),
-          backgroundColor: AppColors.getBackgroundColor(context),
-          foregroundColor: AppColors.textPrimary,
-          elevation: 0,
-        ),
-        body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
-      );
-    }
-
     final availablePMEs = ref.watch(availablePMEsProvider);
     final activeAbonnement = ref.watch(activeAbonnementProvider);
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
-        title: const Text('Abonnement PME', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('S\'abonner à une PME', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: AppColors.getBackgroundColor(context),
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: Column(
         children: [
@@ -196,13 +64,44 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
               data: (pmes) {
                 if (pmes.isEmpty) return _buildEmptyState();
                 return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   itemCount: pmes.length,
                   itemBuilder: (context, index) => _buildPmeCard(pmes[index]),
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
-              error: (err, _) => Center(child: Text('Erreur: $err')),
+              loading: () => const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(color: AppColors.primary),
+                    SizedBox(height: 16),
+                    Text('Recherche des PME de votre localité...'),
+                  ],
+                ),
+              ),
+              error: (err, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.cloud_off, size: 48, color: AppColors.error),
+                      const SizedBox(height: 12),
+                      Text(
+                        ErrorHandler.getErrorMessage(err),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 15),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: () => ref.invalidate(availablePMEsProvider),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+                        child: const Text('Réessayer', style: TextStyle(color: Colors.white)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -215,35 +114,43 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
       padding: const EdgeInsets.all(16),
       margin: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.05),
+        color: AppColors.primary.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.my_location, color: AppColors.primary),
-          const SizedBox(width: 16),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.home_work_outlined, color: AppColors.primary, size: 24),
+          ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Votre zone de collecte',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  'Votre zone de résidence enregistrée',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  _detectedCommune ?? 'Inconnue',
+                  '$_userCommune ($_userCity)',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
                   ),
                 ),
-                if (_detectedQuartier != null)
-                  Text(
-                    'Quartier : $_detectedQuartier',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Affichage automatique des PME agréées pour votre commune',
+                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                ),
               ],
             ),
           ),
@@ -254,21 +161,21 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
 
   Widget _buildAlreadySubscribedBanner() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.orange.shade50,
+        color: Colors.amber.shade50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.orange.shade200),
+        border: Border.all(color: Colors.amber.shade300),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline, color: Colors.orange.shade700, size: 20),
-          const SizedBox(width: 8),
+          Icon(Icons.info_outline, color: Colors.amber.shade900, size: 20),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               SubscriptionConstants.alreadySubscribedMessage,
-              style: TextStyle(fontSize: 12, color: Colors.orange.shade900),
+              style: TextStyle(fontSize: 12, color: Colors.amber.shade900, height: 1.3),
             ),
           ),
         ],
@@ -283,22 +190,35 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.location_on_outlined, size: 80, color: AppColors.getBorderColor(context)),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.location_off_outlined, size: 64, color: AppColors.textSecondary),
+            ),
             const SizedBox(height: 24),
             Text(
-              'Aucune PME disponible à ${_detectedCommune ?? 'cet endroit'}',
+              'Aucune PME inscrite dans votre localité ($_userCommune).',
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 17,
                 color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Aucune PME n\'est enregistrée pour assurer la collecte dans votre zone.',
+            Text(
+              'Aucune PME de collecte des ordures n\'est actuellement agréée par la Mairie de $_userCommune dans le système CoVaDeS.\n\nDès qu\'un prestataire sera validé pour votre zone, il apparaîtra ici.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+            ),
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: () => ref.invalidate(availablePMEsProvider),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Actualiser'),
             ),
           ],
         ),
@@ -307,10 +227,12 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
   }
 
   Widget _buildPmeCard(Map<String, dynamic> pme) {
-    final infoList = pme['pme_info'];
-    final info = (infoList != null && infoList is List && infoList.isNotEmpty)
-        ? infoList[0]
-        : (infoList != null && infoList is Map ? infoList : {});
+    final pmeInfo = pme['pmeInfo'] is Map ? pme['pmeInfo'] as Map : (pme['pme_info'] is Map ? pme['pme_info'] as Map : {});
+    final businessName = pmeInfo['businessName'] ?? pmeInfo['businessname'] ?? pme['name'] ?? 'PME de collecte';
+    final ifu = pmeInfo['ifu'] ?? '-';
+    final rccm = pmeInfo['rccm'] ?? '-';
+    final locationMap = pme['location'] is Map ? pme['location'] as Map : {};
+    final address = locationMap['address'] ?? locationMap['commune'] ?? _userCommune;
 
     final hasActiveSub = ref.watch(activeAbonnementProvider).value != null;
 
@@ -319,16 +241,17 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
       decoration: BoxDecoration(
         color: AppColors.getSurfaceColor(context),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.getBorderColor(context)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -340,30 +263,31 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
                     color: AppColors.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.business, color: AppColors.primary, size: 28),
+                  child: const Icon(Icons.business_outlined, color: AppColors.primary, size: 26),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        pme['name'] ?? 'PME Inconnue',
+                        businessName,
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: 17,
                           fontWeight: FontWeight.bold,
                           color: AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Row(
                         children: [
                           const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textSecondary),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              pme['location_address'] ?? pme['location_commune'] ?? 'Adresse non précisée',
+                              address,
                               style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -371,11 +295,22 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
                     ],
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Agréée',
+                    style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
               decoration: BoxDecoration(
                 color: AppColors.getBackgroundColor(context),
                 borderRadius: BorderRadius.circular(12),
@@ -384,30 +319,36 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _InfoColumn(
-                    title: 'Spécialité',
-                    value: info['businessname'] ?? info['businessName'] ?? 'Général',
-                  ),
-                  _InfoColumn(title: 'IFU', value: info['ifu'] ?? '-'),
-                  _InfoColumn(title: 'RCCM', value: info['rccm'] ?? '-'),
+                  _InfoColumn(title: 'Zone', value: _userCommune),
+                  _InfoColumn(title: 'IFU', value: ifu),
+                  _InfoColumn(title: 'RCCM', value: rccm),
                 ],
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              '${SubscriptionConstants.monthlyAmountGnf.toStringAsFixed(0)} ${SubscriptionConstants.currency} / mois',
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
-                fontSize: 14,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Tarif mensuel de collecte :',
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                ),
+                Text(
+                  '${SubscriptionConstants.monthlyAmountGnf.toStringAsFixed(0)} ${SubscriptionConstants.currency} / mois',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                    fontSize: 15,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: hasActiveSub ? Colors.grey : AppColors.primary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
@@ -416,7 +357,7 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
                     ? () => _showAlreadySubscribedDialog()
                     : () => context.push('/subscription/summary', extra: pme),
                 child: Text(
-                  hasActiveSub ? 'Abonnement actif' : 'Sélectionner cette PME',
+                  hasActiveSub ? 'Vous avez déjà un abonnement actif' : 'S\'abonner à cette PME',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -435,7 +376,7 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Abonnement existant'),
         content: const Text(SubscriptionConstants.alreadySubscribedMessage),
         actions: [
@@ -461,20 +402,13 @@ class _InfoColumn extends StatelessWidget {
       children: [
         Text(
           title,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.getTextSecondaryColor(context),
-            fontWeight: FontWeight.w500,
-          ),
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );

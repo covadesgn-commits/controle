@@ -6,6 +6,7 @@ import 'package:mobile/features/ztt/domain/models/factory_model.dart';
 import 'package:mobile/features/ztt/presentation/providers/ztt_providers.dart';
 import 'package:mobile/features/ztt/domain/models/ztt_report.dart';
 import '../../../../core/utils/error_handler.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class ZttSortingFormScreen extends ConsumerStatefulWidget {
   const ZttSortingFormScreen({super.key});
@@ -26,16 +27,6 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
     'Fer / Métal': TextEditingController(),
     'Débris': TextEditingController(),
     'Sans intérêt': TextEditingController(),
-  };
-
-  final Map<String, Color> _typeColors = {
-    'Plastique': const Color(0xFF00E676),
-    'Organique': const Color(0xFFFF9800),
-    'Verre': const Color(0xFF2196F3),
-    'Carton': const Color(0xFFD97706),
-    'Fer / Métal': const Color(0xFF64748B),
-    'Débris': const Color(0xFFEF4444),
-    'Sans intérêt': const Color(0xFFCBD5E1),
   };
 
   final List<String> _lieux = [
@@ -126,10 +117,22 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
 
       if (mounted) {
         context.pop();
+        final savedFactoryId = _selectedFactoryId;
+        final savedFactoryName = _selectedFactoryName ?? 'Usine';
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Opération de tri enregistrée avec succès !'),
+          SnackBar(
+            content: const Text('Opération de tri enregistrée et usine notifiée !'),
             backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: 'Discuter',
+              textColor: Colors.white,
+              onPressed: () {
+                if (savedFactoryId != null) {
+                  context.push('/chat?contactId=$savedFactoryId&contactName=${Uri.encodeComponent(savedFactoryName)}&role=usine');
+                }
+              },
+            ),
           ),
         );
         ref.invalidate(zttHistoryProvider);
@@ -187,16 +190,16 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                         ? factory.specializedWasteTypes.join(', ')
                         : factory.description;
                     return ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: Color(0xFFFFEBEE),
-                        child: Icon(Icons.factory, color: Color(0xFFE53935)),
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.primaryLighter.withValues(alpha: 0.35),
+                        child: const Icon(Icons.factory, color: AppColors.primary),
                       ),
                       title: Text(factory.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: subtitle.isNotEmpty
                           ? Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis)
                           : null,
                       trailing: _selectedFactoryId == factory.id
-                          ? const Icon(Icons.check_circle, color: Color(0xFFE53935))
+                          ? const Icon(Icons.check_circle, color: AppColors.primary)
                           : null,
                       onTap: () => Navigator.pop(ctx, {
                         'id': factory.id,
@@ -248,7 +251,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
           ),
         ),
       ),
-      loading: () => const Center(child: LinearProgressIndicator(color: Color(0xFFE53935))),
+      loading: () => const Center(child: LinearProgressIndicator(color: AppColors.primary)),
       error: (e, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -283,7 +286,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFE53935)))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
           : SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
               child: Form(
@@ -382,44 +385,29 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                     ..._typeControllers.entries.map((entry) {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12.0),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: _typeColors[entry.key],
-                                shape: BoxShape.circle,
-                              ),
+                        child: TextFormField(
+                          controller: entry.value,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            hintText: entry.key,
+                            hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
+                            filled: true,
+                            fillColor: const Color(0xFFF9FAFB),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextFormField(
-                                controller: entry.value,
-                                keyboardType: TextInputType.number,
-                                decoration: InputDecoration(
-                                  hintText: entry.key,
-                                  hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
-                                  filled: true,
-                                  fillColor: const Color(0xFFF9FAFB),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                  isDense: true,
-                                ),
-                                validator: (value) {
-                                  if (value != null && value.isNotEmpty) {
-                                    if (double.tryParse(value) == null) {
-                                      return 'Inv';
-                                    }
-                                  }
-                                  return null;
-                                },
-                              ),
-                            ),
-                          ],
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            isDense: true,
+                          ),
+                          validator: (value) {
+                            if (value != null && value.isNotEmpty) {
+                              if (double.tryParse(value) == null) {
+                                return 'Inv';
+                              }
+                            }
+                            return null;
+                          },
                         ),
                       );
                     }),
@@ -429,7 +417,23 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                     const Text('Usine destinataire *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF4B5563))),
                     const SizedBox(height: 8),
                     _buildFactorySelector(factoriesAsync),
-                    const SizedBox(height: 40),
+                    if (_selectedFactoryId != null) ...[
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            context.push('/chat?contactId=$_selectedFactoryId&contactName=${Uri.encodeComponent(_selectedFactoryName ?? "Usine")}&role=usine');
+                          },
+                          icon: const Icon(Icons.chat_outlined, size: 16, color: AppColors.primary),
+                          label: Text(
+                            'Discuter avec ${_selectedFactoryName ?? "l'usine"}',
+                            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 32),
 
                     // Boutons
                     Row(
@@ -458,7 +462,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                             child: ElevatedButton(
                               onPressed: _isLoading ? null : _submit,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFE53935),
+                                backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(

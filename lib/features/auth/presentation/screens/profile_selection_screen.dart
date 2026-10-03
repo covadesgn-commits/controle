@@ -8,12 +8,27 @@ class ProfileSelectionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void navigateToRegister(String role) {
+      final redirect = GoRouterState.of(context).uri.queryParameters['redirect'];
+      if (redirect != null && redirect.isNotEmpty) {
+        context.go('/register/$role?redirect=${Uri.encodeComponent(redirect)}');
+      } else {
+        context.go('/register/$role');
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profil'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/splash'),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/login');
+            }
+          },
         ),
       ),
       body: SafeArea(
@@ -50,31 +65,31 @@ class ProfileSelectionScreen extends StatelessWidget {
                       title: 'Citoyen',
                       icon: Icons.person_outline,
                       isSelected: false,
-                      onTap: () => context.go('/register/citoyen'),
+                      onTap: () => navigateToRegister('citizen'),
                     ),
                     RoleCard(
                       title: 'PME',
                       icon: Icons.business_center_outlined,
                       isSelected: false,
-                      onTap: () => context.go('/register/pme'),
+                      onTap: () => navigateToRegister('pme'),
                     ),
                     RoleCard(
                       title: 'ZTT',
                       icon: Icons.local_shipping_outlined,
                       isSelected: false,
-                      onTap: () => context.go('/register/ztt'),
+                      onTap: () => navigateToRegister('ztt'),
                     ),
                     RoleCard(
                       title: 'Usine',
                       icon: Icons.factory_outlined,
                       isSelected: false,
-                      onTap: () => context.go('/register/usine'),
+                      onTap: () => navigateToRegister('usine'),
                     ),
                     RoleCard(
                       title: 'Mairie',
                       icon: Icons.account_balance_outlined,
                       isSelected: false,
-                      onTap: () => context.go('/register/mairie'),
+                      onTap: () => navigateToRegister('mairie'),
                     ),
                   ],
                 ),

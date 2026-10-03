@@ -76,15 +76,20 @@ class ZttHistoryScreen extends ConsumerWidget {
                           '${report.totalWeight} kg',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppColors.primary),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            report.factoryName,
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              report.factoryName,
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
                       ],
@@ -97,7 +102,14 @@ class ZttHistoryScreen extends ConsumerWidget {
                           children: [
                             const Icon(Icons.access_time_rounded, size: 14, color: Colors.grey),
                             const SizedBox(width: 4),
-                            Text(formattedDate, style: TextStyle(color: AppColors.getTextSecondaryColor(context), fontSize: 12)),
+                            Expanded(
+                              child: Text(
+                                formattedDate,
+                                style: TextStyle(color: AppColors.getTextSecondaryColor(context), fontSize: 12),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 12),

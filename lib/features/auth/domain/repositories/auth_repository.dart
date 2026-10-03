@@ -1,11 +1,22 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../entities/app_user.dart';
 
 abstract class AuthRepository {
-  Future<User?> signUp({required String email, required String password, Map<String, dynamic>? metadata});
-  Future<User?> signIn({required String email, required String password});
+  Future<AppUser?> signUp({
+    required String email,
+    required String password,
+    Map<String, dynamic>? metadata,
+  });
+
+  Future<AppUser?> signIn({
+    required String email,
+    required String password,
+  });
+
   Future<void> signOut();
-  Future<void> signInWithOAuth(OAuthProvider provider);
-  User? getCurrentUser();
+
+  AppUser? getCurrentUser();
+
   Future<String?> getUserRole(String userId);
-  Stream<AuthState> get authStateChanges;
+
+  Stream<AppUser?> get authStateChanges;
 }

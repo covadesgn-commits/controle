@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../providers/ztt_providers.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class ZttProfilScreen extends ConsumerWidget {
@@ -24,7 +24,6 @@ class ZttProfilScreen extends ConsumerWidget {
       body: userProfileAsync.when(
         data: (profile) {
           final String name = profile['name'] ?? 'Zone de Transit';
-          final String email = profile['email'] ?? 'Non renseigné';
           final String phone = profile['phone'] ?? 'Non renseigné';
           final String address = profile['location_address'] ?? 'Conakry, Guinée';
           final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'Z';
@@ -116,8 +115,6 @@ class ZttProfilScreen extends ConsumerWidget {
                       const SizedBox(height: 32),
                       const Divider(height: 1),
                       const SizedBox(height: 32),
-                      _buildProfileDetailRow(context, Icons.email_outlined, email, label: "Email"),
-                      const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.phone_android_rounded, phone, label: "Contact"),
                       const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.location_on_outlined, address, label: "Ville"),
@@ -279,7 +276,7 @@ class ZttProfilScreen extends ConsumerWidget {
                   width: double.infinity,
                   height: 54,
                   child: OutlinedButton.icon(
-                    onPressed: () => _handleLogout(context),
+                    onPressed: () => _handleLogout(context, ref),
                     icon: const Icon(Icons.logout_rounded, color: AppColors.primary),
                     label: const Text(
                       'Déconnexion',
@@ -436,9 +433,9 @@ class ZttProfilScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _handleLogout(BuildContext context) async {
+  Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
     try {
-      await Supabase.instance.client.auth.signOut();
+      await ref.read(authRepositoryProvider).signOut();
       if (context.mounted) {
         context.go('/login');
       }

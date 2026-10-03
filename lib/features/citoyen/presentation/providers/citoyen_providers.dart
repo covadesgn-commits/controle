@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/repositories/supabase_citoyen_repository.dart';
+import '../../data/repositories/citoyen_repository.dart';
 
 final recentReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final repository = ref.watch(citoyenRepositoryProvider);
@@ -29,10 +29,11 @@ final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
 
   // Format Reports
   for (var r in reports) {
+    final rawDate = r['createdAt'] ?? r['created_at'] ?? r['createdat'];
     combined.add({
       'type': 'Signalement',
-      'description': 'Déchets ${r["category"]} signalé',
-      'date': r['createdat'],
+      'description': 'Déchets ${r["category"] ?? "divers"} signalé',
+      'date': rawDate?.toString(),
       'status': r['status'],
       'icon': 'delete_forever_outlined',
     });
@@ -41,21 +42,15 @@ final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
   // Format Subscriptions
   for (var s in subs) {
     String pmeName = 'PME';
-    final usersData = s['users'] ?? s['users!pme_id'] ?? s['users!abonnements_pme_id_fkey'];
-    if (usersData != null) {
-      if (usersData is Map) {
-        pmeName = usersData['name'] ?? 'PME';
-      } else if (usersData is List && usersData.isNotEmpty) {
-        final first = usersData[0];
-        if (first is Map) {
-          pmeName = first['name'] ?? 'PME';
-        }
-      }
+    final pmeObj = s['pme'] ?? s['users'];
+    if (pmeObj is Map) {
+      pmeName = pmeObj['name'] ?? 'PME';
     }
+    final rawDate = s['createdAt'] ?? s['created_at'] ?? s['createdat'] ?? s['startDate'];
     combined.add({
       'type': 'Abonnement',
       'description': "Abonné à $pmeName",
-      'date': s['created_at'] ?? s['createdat'],
+      'date': rawDate?.toString(),
       'status': s['statut'] ?? s['status'],
       'icon': 'business_center_outlined',
     });
@@ -63,8 +58,8 @@ final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
 
   // Sort by date (descending)
   combined.sort((a, b) {
-    final dateA = a['date'] != null ? DateTime.parse(a['date']) : DateTime(0);
-    final dateB = b['date'] != null ? DateTime.parse(b['date']) : DateTime(0);
+    final dateA = a['date'] != null ? (DateTime.tryParse(a['date']) ?? DateTime(0)) : DateTime(0);
+    final dateB = b['date'] != null ? (DateTime.tryParse(b['date']) ?? DateTime(0)) : DateTime(0);
     return dateB.compareTo(dateA);
   });
 
@@ -90,4 +85,9 @@ final activePMESubscriptionProvider = FutureProvider<String?>((ref) async {
 final userProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getProfile();
+});
+
+final myOrdersProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final repository = ref.watch(citoyenRepositoryProvider);
+  return repository.getMyOrders();
 });

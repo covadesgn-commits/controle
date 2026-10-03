@@ -28,7 +28,7 @@ features/X/
 │   └── usecases/     → Cas d'usage (logique métier Pure)
 │
 ├── data/             COUCHE DONNÉES (implémentation concrète)
-│   └── repositories/ → Implémentation Supabase des interfaces domain
+│   └── repositories/ → Implémentation REST API (Node.js/Express & MongoDB) des interfaces domain
 │
 └── presentation/     COUCHE PRÉSENTATION (UI + State)
     ├── providers/    → Providers Riverpod (gestion d'état)
@@ -47,10 +47,11 @@ features/X/
 ### `core/`
 | Dossier | Rôle |
 |---------|------|
+| `config/` | Détection dynamique URL backend (`api_config.dart`) |
 | `constants/` | Constantes globales (noms de routes, clés) |
-| `services/` | Services transversaux (Supabase client, etc.) |
+| `services/` | Services transversaux (ApiClient Dio, TokenStorageService, LocationService) |
 | `theme/` | Design system : couleurs (`app_colors.dart`), thème (`app_theme.dart`) |
-| `utils/` | Utilitaires : `router.dart` (navigation go_router) |
+| `utils/` | Utilitaires : `router.dart` (navigation go_router), `error_handler.dart` |
 
 ### `shared/`
 | Dossier | Rôle |
@@ -65,13 +66,13 @@ features/X/
 ```
 auth/
 ├── domain/repositories/auth_repository.dart          → Interface AuthRepository
-├── data/repositories/supabase_auth_repository.dart   → Impl. Supabase (signIn, signUp, OAuth)
+├── data/repositories/node_auth_repository.dart       → Impl. REST API (signIn, signUp, OTP)
 └── presentation/
     ├── providers/auth_providers.dart                  → Riverpod providers (authRepositoryProvider, authStateProvider)
     └── screens/
         ├── splash_screen.dart         → Écran de démarrage
         ├── profile_selection_screen.dart → Choix du profil (Citoyen, PME, etc.)
-        ├── login_screen.dart          → Connexion (email + OAuth)
+        ├── login_screen.dart          → Connexion (email/téléphone/nom + mot de passe / OTP)
         ├── register_screen.dart       → Inscription multi-rôle
         └── success_screen.dart        → Confirmation d'inscription
 ```
@@ -82,21 +83,18 @@ auth/
 
 ```
 citoyen/
-├── domain/
-│   ├── repositories/   → (à implémenter : CitoyenRepositoryInterface)
-│   └── usecases/       → (à implémenter : GetRecentActions, SubscribeToPME...)
-├── data/repositories/supabase_citoyen_repository.dart
-│   → CitoyenRepository : getAvailablePMEs(), subscribeToPME(), reportWaste(),
-│                          getRecentReports(), getRecentSubscriptions()
+├── data/repositories/citoyen_repository.dart
+│   → CitoyenRepository : hasActiveSubscription(), reportWaste(),
+│                          getRecentReports(), getRecentSubscriptions(), getProducts()
 └── presentation/
     ├── providers/citoyen_providers.dart
-    │   → availablePMEsProvider, recentReportsProvider,
-    │     recentSubscriptionsProvider, recentActionsProvider
+    │   → recentReportsProvider, recentSubscriptionsProvider, productsProvider
     └── screens/
         ├── citoyen_shell_screen.dart      → Shell avec BottomNavigationBar
         ├── citoyen_home_screen.dart       → Tableau de bord principal
-        ├── citoyen_placeholder_screens.dart → Écrans Prestation, Marketplace, Profil (WIP)
-        ├── pme_subscription_screen.dart  → Abonnement aux PMEs
+        ├── citoyen_marketplace_screen.dart → Marketplace produits recyclés
+        ├── citoyen_prestation_screen.dart  → Demande de prestations de service
+        ├── citoyen_profil_screen.dart      → Profil citoyen interactif
         └── report_waste_screen.dart      → Signalement de déchets
 ```
 
@@ -105,7 +103,7 @@ citoyen/
 ## Flux de données
 
 ```
-UI (screens) ──watch──► Providers ──read──► Repository (data) ──► Supabase
+UI (screens) ──watch──► Providers ──read──► Repository (data) ──► Node.js / Express REST API ──► MongoDB
                                               ▲
                                          Contrat défini dans
                                          domain/repositories

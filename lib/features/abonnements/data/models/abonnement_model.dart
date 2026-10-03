@@ -1,4 +1,4 @@
-/// Modèle d'abonnement citoyen → PME (table `abonnements`).
+/// Modèle d'abonnement citoyen → PME (table `abonnements` ou API Node.js).
 class AbonnementModel {
   final String id;
   final String citoyenId;
@@ -28,27 +28,44 @@ class AbonnementModel {
 
   factory AbonnementModel.fromJson(Map<String, dynamic> json) {
     String? pmeName;
-    final users = json['users'];
-    if (users is Map) {
-      pmeName = users['name'] as String?;
+    String pmeId = '';
+
+    // Extrait de l'objet PME (MongoDB populated) ou Supabase `users`
+    final pmeRaw = json['pme'] ?? json['users'];
+    if (pmeRaw is Map) {
+      pmeName = (pmeRaw['name'] ?? pmeRaw['businessName'] ?? pmeRaw['business_name'])?.toString();
+      pmeId = (pmeRaw['_id'] ?? pmeRaw['id'] ?? '').toString();
+    } else if (pmeRaw is String) {
+      pmeId = pmeRaw;
     }
 
+    if (pmeId.isEmpty) {
+      pmeId = (json['pme_id'] ?? json['pmeId'] ?? '').toString();
+    }
+
+    final idVal = (json['_id'] ?? json['id'] ?? '').toString();
+
+    final citoyenIdVal = json['citizen'] is Map 
+        ? (json['citizen']['_id'] ?? json['citizen']['id'] ?? '').toString()
+        : (json['citizen'] ?? json['citoyen_id'] ?? json['citizenId'] ?? '').toString();
+
+    final montantVal = (json['amount'] ?? json['montant'] as num?)?.toDouble() ?? 30000.0;
+    final statusVal = (json['status'] ?? json['statut'] ?? 'active').toString();
+
+    final datePaiementStr = (json['startDate'] ?? json['date_paiement'] ?? json['createdAt'] ?? json['created_at'])?.toString();
+    final dateExpStr = (json['endDate'] ?? json['date_expiration'])?.toString();
+    final createdAtStr = (json['createdAt'] ?? json['created_at'])?.toString();
+
     return AbonnementModel(
-      id: json['id'] as String,
-      citoyenId: json['citoyen_id'] as String? ?? '',
-      pmeId: json['pme_id'] as String? ?? '',
-      montant: (json['montant'] as num?)?.toDouble() ?? 30000,
-      statut: json['statut'] as String? ?? 'active',
-      datePaiement: json['date_paiement'] != null
-          ? DateTime.tryParse(json['date_paiement'] as String)
-          : null,
-      dateExpiration: json['date_expiration'] != null
-          ? DateTime.tryParse(json['date_expiration'] as String)
-          : null,
-      transactionId: json['transaction_id'] as String?,
-      createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'] as String)
-          : null,
+      id: idVal,
+      citoyenId: citoyenIdVal,
+      pmeId: pmeId,
+      montant: montantVal,
+      statut: statusVal,
+      datePaiement: datePaiementStr != null ? DateTime.tryParse(datePaiementStr) : null,
+      dateExpiration: dateExpStr != null ? DateTime.tryParse(dateExpStr) : null,
+      transactionId: (json['transactionId'] ?? json['transaction_id'])?.toString(),
+      createdAt: createdAtStr != null ? DateTime.tryParse(createdAtStr) : null,
       pmeName: pmeName,
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../providers/usine_providers.dart';
 import '../widgets/material_card.dart';
 
@@ -16,7 +17,7 @@ class UsineMatieresScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
-          'Matières disponibles',
+          'Matières Disponibles',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -25,8 +26,12 @@ class UsineMatieresScreen extends ConsumerWidget {
         centerTitle: false,
         actions: [
           IconButton(
-            onPressed: () => context.push('/usine/notifications'),
-            icon: const Icon(Icons.notifications_outlined),
+            icon: const Icon(Icons.forum_outlined, color: AppColors.primary),
+            onPressed: () => context.push('/conversations'),
+            tooltip: 'Messagerie ZTT',
+          ),
+          const NotificationBadgeIcon(
+            targetRoute: '/usine/notifications',
           ),
           const SizedBox(width: 8),
         ],
@@ -53,15 +58,43 @@ class UsineMatieresScreen extends ConsumerWidget {
                   onTap: () {
                     context.push('/usine/matiere_detail', extra: material);
                   },
-                  onReserve: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${material.material} réservé avec succès !')),
-                    );
+                  onReserve: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await ref.read(usineRepositoryProvider).buyMaterial(
+                        materialId: material.id,
+                        factoryId: '',
+                        amount: material.pricePerUnit * material.quantity,
+                      );
+                      ref.invalidate(availableMaterialsProvider);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text('${material.material} réservé avec succès ! Transmis au ZTT.'),
+                          backgroundColor: AppColors.primary,
+                        ),
+                      );
+                    } catch (e) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                      );
+                    }
                   },
-                  onRetrieve: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Récupération de ${material.material} initiée !')),
-                    );
+                  onRetrieve: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await ref.read(usineRepositoryProvider).markMaterialRecovered(material.id);
+                      ref.invalidate(availableMaterialsProvider);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text('Récupération de ${material.material} confirmée !'),
+                          backgroundColor: const Color(0xFF2E7D32),
+                        ),
+                      );
+                    } catch (e) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                      );
+                    }
                   },
                 );
               },

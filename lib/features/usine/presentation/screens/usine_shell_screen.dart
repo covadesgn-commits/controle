@@ -28,7 +28,14 @@ class UsineShellScreen extends StatelessWidget {
         selectedItemColor: AppColors.primary,
         unselectedItemColor: Colors.grey,
         backgroundColor: Colors.white,
+        selectedFontSize: 11,
+        unselectedFontSize: 11,
         items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.dashboard_outlined),
+            activeIcon: Icon(Icons.dashboard),
+            label: 'Accueil',
+          ),
           BottomNavigationBarItem(
             icon: Icon(Icons.recycling_outlined),
             activeIcon: Icon(Icons.recycling),

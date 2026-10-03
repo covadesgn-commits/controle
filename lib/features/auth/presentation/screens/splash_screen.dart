@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/services/token_storage_service.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../core/theme/app_colors.dart';
 
@@ -22,10 +22,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       vsync: this,
     )..repeat();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final session = Supabase.instance.client.auth.currentSession;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final token = await TokenStorageService.getToken();
       if (!mounted) return;
-      if (session != null) {
+      if (token != null && token.isNotEmpty) {
         context.go('/');
       }
     });
@@ -67,27 +67,27 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                           alignment: Alignment.center,
                           children: [
                             Image.asset(
-                              'asset/poubelle.png',
-                              width: 90,
+                              'asset/logoPoubelleSA.png',
+                              width: 170,
+                              height: 170,
                               fit: BoxFit.contain,
                             ),
                             RotationTransition(
                               turns: _controller,
                               child: Image.asset(
-                                'asset/imgfleche.png',
-                                width: 160,
-                                height: 160,
+                                'asset/logoFlecheSA.png',
+                                width: 170,
+                                height: 170,
                                 fit: BoxFit.contain,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
                         Transform.translate(
-                          offset: const Offset(0, -60),
+                          offset: const Offset(0, -6),
                           child: Image.asset(
-                            'asset/covades.png',
-                            width: 200,
+                            'asset/logoNameSA.png',
+                            width: 210,
                             fit: BoxFit.contain,
                           ),
                         ),
@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   const Spacer(),
                   PrimaryButton(
                     text: 'Commencer',
-                    onPressed: () => context.go('/quick_actions'),
+                    onPressed: () => context.go('/profile_selection'),
                   ),
                   const SizedBox(height: 24),
                   Row(

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../providers/pme_providers.dart';
 
 class PmeHeader extends ConsumerWidget {
@@ -70,67 +69,9 @@ class PmeHeader extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          ref.watch(pmeNotificationsProvider).when(
-            data: (notifications) {
-              final unreadCount = notifications.where((n) => !n.isRead).length;
-              return Stack(
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      context.push('/pme_notifications');
-                    },
-                    icon: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: Colors.grey[100], shape: BoxShape.circle),
-                      child: const Icon(
-                        FontAwesomeIcons.bell,
-                        color: AppColors.textPrimary,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 16,
-                          minHeight: 16,
-                        ),
-                        child: Text(
-                          unreadCount > 9 ? '9+' : unreadCount.toString(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-            loading: () => Container(
-              decoration: BoxDecoration(color: Colors.grey[200], shape: BoxShape.circle),
-              child: IconButton(
-                onPressed: () {},
-                icon: const Icon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 18),
-              ),
-            ),
-            error: (_, __) => Container(
-              decoration: BoxDecoration(color: Colors.grey[200], shape: BoxShape.circle),
-              child: IconButton(
-                onPressed: () {},
-                icon: const Icon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 18),
-              ),
-            ),
+          const NotificationBadgeIcon(
+            targetRoute: '/pme_notifications',
+            inCircleContainer: true,
           ),
         ],
       ),

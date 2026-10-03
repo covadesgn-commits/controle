@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../providers/usine_providers.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class UsineProfilScreen extends ConsumerWidget {
@@ -16,7 +16,6 @@ class UsineProfilScreen extends ConsumerWidget {
     return profileAsync.when(
       data: (profile) {
         final String name = profile['name'] ?? 'Responsable Usine';
-        final String email = profile['email'] ?? 'Non renseigné';
         final String phone = profile['phone'] ?? 'Non renseigné';
         final factoryInfo = profile['factory_info'];
         final String factoryName = factoryInfo?['factoryname'] ?? 'Usine sans nom';
@@ -66,20 +65,9 @@ class UsineProfilScreen extends ConsumerWidget {
                           Container(
                             width: 72,
                             height: 72,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [AppColors.primary, Color(0xFFEF5350)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primary.withValues(alpha: 0.25),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
                             ),
                             alignment: Alignment.center,
                             child: Text(
@@ -133,8 +121,6 @@ class UsineProfilScreen extends ConsumerWidget {
                       _buildProfileDetailRow(context, Icons.factory_outlined, factoryName, label: "Établissement"),
                       const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.category_outlined, industryType, label: "Secteur"),
-                      const SizedBox(height: 18),
-                      _buildProfileDetailRow(context, Icons.email_outlined, email, label: "Email"),
                       const SizedBox(height: 18),
                       _buildProfileDetailRow(context, Icons.phone_android_rounded, phone, label: "Contact"),
                       const SizedBox(height: 18),
@@ -286,7 +272,7 @@ class UsineProfilScreen extends ConsumerWidget {
                   height: 56,
                   child: ElevatedButton(
                     onPressed: () async {
-                      await Supabase.instance.client.auth.signOut();
+                      await ref.read(authRepositoryProvider).signOut();
                       if (context.mounted) {
                         context.go('/login');
                       }

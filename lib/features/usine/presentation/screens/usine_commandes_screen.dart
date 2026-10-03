@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../providers/usine_providers.dart';
 import '../widgets/order_card.dart';
 
@@ -11,24 +13,24 @@ class UsineCommandesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ordersAsync = ref.watch(factoryOrdersProvider);
+    final currencyFormat = NumberFormat('#,###', 'fr_FR');
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
         title: const Text(
-          'Commandes',
+          'Commandes Reçues',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: AppColors.getSurfaceColor(context),
+        foregroundColor: AppColors.getTextPrimaryColor(context),
         elevation: 0,
         centerTitle: false,
-        actions: [
-          IconButton(
-            onPressed: () => context.push('/usine/notifications'),
-            icon: const Icon(Icons.notifications_outlined),
+        actions: const [
+          NotificationBadgeIcon(
+            targetRoute: '/usine/notifications',
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
@@ -36,44 +38,123 @@ class UsineCommandesScreen extends ConsumerWidget {
         child: ordersAsync.when(
           data: (orders) {
             if (orders.isEmpty) {
-              return const Center(
-                child: Text('Aucune commande pour le moment.'),
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.receipt_long_outlined, size: 54, color: AppColors.primary),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Aucune commande reçue',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Les commandes passées par les citoyens sur la Marketplace apparaîtront ici avec tous leurs détails.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
               );
             }
+
             return ListView.builder(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(20),
               itemCount: orders.length,
               itemBuilder: (context, index) {
                 final order = orders[index];
-                final client = order['users']?['name'] ?? 'Client inconnu';
-                final productName = order['factory_products']?['name'] ?? 'Produit inconnu';
-                
+                final orderId = (order['_id'] ?? order['id'] ?? '').toString();
+                final shortId = orderId.length > 6 ? orderId.substring(orderId.length - 6) : orderId;
+
+                final buyer = order['buyer'] as Map<String, dynamic>?;
+                final client = buyer?['name'] ?? order['users']?['name'] ?? 'Client CoVaDeS';
+                final phone = buyer?['phone'] ?? order['shippingAddress']?['phone'] ?? '';
+                final commune = order['shippingAddress']?['commune'] ?? buyer?['location']?['commune'] ?? 'Conakry';
+
+                final items = (order['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+                final itemNames = items.map((it) => '${it['quantity'] ?? 1}x ${it['name'] ?? 'Article'}').join(', ');
+                final productName = itemNames.isNotEmpty ? itemNames : (order['factory_products']?['name'] ?? 'Produit Marketplace');
+                final totalQty = items.fold<int>(0, (sum, it) => sum + ((it['quantity'] as num?)?.toInt() ?? 1));
+
+                final totalAmount = order['totalAmount'] != null
+                    ? '${currencyFormat.format(order['totalAmount'])} GNF'
+                    : '';
+                final status = (order['orderStatus'] ?? order['status'] ?? 'Confirmée').toString();
+
+                final rawDate = order['createdAt'] ?? order['createdat'];
+                final dateStr = rawDate != null
+                    ? (DateTime.tryParse(rawDate.toString())?.toString().split(' ')[0] ?? '')
+                    : '';
+
                 return OrderCard(
+                  orderId: shortId,
                   product: productName,
-                  quantity: '${order['quantity']} ${order['unit'] ?? ''}',
-                  status: order['status'] ?? 'En attente',
-                  date: order['createdat'] != null 
-                      ? DateTime.parse(order['createdat']).toString().split(' ')[0] 
-                      : '',
+                  quantity: '$totalQty article${totalQty > 1 ? 's' : ''}',
+                  amount: totalAmount,
+                  status: status,
+                  date: dateStr,
                   clientName: client,
+                  clientPhone: phone,
+                  address: commune,
                   onTap: () {
                     context.push('/usine/commande_detail', extra: order);
                   },
-                  onValidate: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Commande validée pour $client !')),
-                    );
+                  onValidate: () async {
+                    try {
+                      await ref.read(usineRepositoryProvider).updateOrderStatus(orderId, 'processing');
+                      ref.invalidate(factoryOrdersProvider);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Commande #$shortId marquée en cours de préparation !'),
+                            backgroundColor: AppColors.primary,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                        );
+                      }
+                    }
                   },
-                  onDeliver: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Commande marquée comme livrée pour $client !')),
-                    );
+                  onDeliver: () async {
+                    try {
+                      await ref.read(usineRepositoryProvider).updateOrderStatus(orderId, 'delivered');
+                      ref.invalidate(factoryOrdersProvider);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Commande #$shortId marquée comme livrée !'),
+                            backgroundColor: AppColors.primary,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                        );
+                      }
+                    }
                   },
                 );
               },
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
           error: (err, stack) => Center(child: Text('Erreur: $err')),
         ),
       ),
