@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/models/pme_models.dart';
 import '../providers/pme_providers.dart';
 
 class PmeMapScreen extends ConsumerStatefulWidget {
@@ -19,6 +20,8 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
   final MapController _mapController = MapController();
   LatLng? _currentPosition;
   bool _isLoadingLocation = false;
+  WasteReport? _selectedReport;
+  bool _isListView = false;
 
   @override
   void initState() {
@@ -83,6 +86,24 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
     }
   }
 
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'reçu':
+      case 'recu':
+        return const Color(0xFFF57F17); // Ambre / Orange
+      case 'acceptée':
+      case 'accepté':
+      case 'en route':
+      case 'en_route':
+        return const Color(0xFF1565C0); // Bleu
+      case 'collectée':
+      case 'collecté':
+        return AppColors.primary; // Vert CoVaDeS
+      default:
+        return AppColors.primary;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Listen to real-time reports stream
@@ -93,17 +114,14 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
           final previousCount = previous?.valueOrNull?.length ?? 0;
           final nextCount = next.valueOrNull?.length ?? 0;
           if (nextCount > previousCount) {
-             // Refresh map markers by invalidating the FutureProvider
-             ref.invalidate(wasteReportsProvider);
-             
-             // Show notification
-             ScaffoldMessenger.of(context).showSnackBar(
-               const SnackBar(
-                 content: Text('Un nouveau signalement a été attribué à votre entreprise !'),
-                 backgroundColor: AppColors.primary,
-                 duration: Duration(seconds: 4),
-               ),
-             );
+            ref.invalidate(wasteReportsProvider);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Nouveau signalement détecté dans votre zone !'),
+                backgroundColor: AppColors.primary,
+                duration: Duration(seconds: 4),
+              ),
+            );
           }
         }
       },
@@ -112,74 +130,15 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
     final reportsAsync = ref.watch(wasteReportsProvider);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.getBackgroundColor(context),
       body: Stack(
         children: [
-          // Full Screen Map
-          reportsAsync.when(
-            data: (reports) {
-              final markers = reports.map((report) {
-                return Marker(
-                  width: 45.0,
-                  height: 45.0,
-                  point: report.location,
-                  child: GestureDetector(
-                    onTap: () {
-                      context.push(
-                        '/dashboard-pme/carte/details',
-                        extra: report,
-                      );
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      padding: const EdgeInsets.all(4),
-                      child: const Icon(
-                        Icons.location_on,
-                        color: AppColors.primary,
-                        size: 32,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList();
+          // View: Map or List fallback
+          _isListView
+              ? _buildListView(reportsAsync)
+              : _buildMapView(reportsAsync),
 
-              return FlutterMap(
-                mapController: _mapController,
-                options: const MapOptions(
-                  initialCenter: LatLng(9.5092, -13.7122),
-                  initialZoom: 13,
-                ),
-                children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.covades.app',
-                  ),
-                  const MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: LatLng(9.5092, -13.7122),
-                        width: 80,
-                        height: 80,
-                        child: Icon(
-                          Icons.location_on,
-                          color: AppColors.primary,
-                          size: 40,
-                        ),
-                      ),
-                    ],
-                  ),
-                  MarkerLayer(markers: markers),
-                ],
-              );
-            },
-            loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
-            error: (err, _) => Center(child: Text('Erreur: $err')),
-          ),
-
-          // Floating Header
+          // Floating Top Header
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -187,119 +146,465 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
+                          color: Colors.black.withValues(alpha: 0.08),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.map_rounded, color: Colors.black, size: 20),
-                        SizedBox(width: 10),
+                        const Icon(Icons.map_rounded, color: AppColors.primary, size: 20),
+                        const SizedBox(width: 8),
                         Text(
-                          'Carte des signalements',
-                          style: TextStyle(
+                          _isListView ? 'Liste des collectes' : 'Carte des signalements',
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: Colors.black,
+                            color: AppColors.textPrimary,
+                            fontSize: 14,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                  Row(
+                    children: [
+                      // Toggle View Button (Map vs List)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: IconButton(
-                      onPressed: () {},
-                      icon: const FaIcon(FontAwesomeIcons.bell, color: Colors.black, size: 22),
-                    ),
+                        child: IconButton(
+                          onPressed: () => setState(() => _isListView = !_isListView),
+                          icon: Icon(
+                            _isListView ? Icons.map_outlined : Icons.view_list_rounded,
+                            color: AppColors.textPrimary,
+                            size: 20,
+                          ),
+                          tooltip: _isListView ? 'Basculer vers la carte' : 'Basculer vers la liste',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: IconButton(
+                          onPressed: () => context.push('/pme_notifications'),
+                          icon: const FaIcon(FontAwesomeIcons.bell, color: AppColors.textPrimary, size: 18),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
 
-          // My Location Button
-          Positioned(
-            bottom: 120,
-            right: 20,
-            child: FloatingActionButton(
-              onPressed: _checkPermissionAndGetLocation,
-              backgroundColor: Colors.white,
-              child: _isLoadingLocation 
-                ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.my_location, color: Colors.black),
+          // My Location Button (visible only in map view)
+          if (!_isListView)
+            Positioned(
+              bottom: _selectedReport != null ? 180 : 100,
+              right: 20,
+              child: FloatingActionButton.small(
+                onPressed: _checkPermissionAndGetLocation,
+                backgroundColor: Colors.white,
+                elevation: 4,
+                child: _isLoadingLocation
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+                    : const Icon(Icons.my_location, color: AppColors.primary),
+              ),
             ),
-          ),
 
-          // Bottom Info Card (Floating)
-          Positioned(
-            bottom: 24,
-            left: 20,
-            right: 20,
-            child: reportsAsync.maybeWhen(
-              data: (reports) => Container(
-                padding: const EdgeInsets.all(20),
+          // Bottom Preview Card when a report is selected
+          if (!_isListView && _selectedReport != null)
+            Positioned(
+              bottom: 20,
+              left: 20,
+              right: 20,
+              child: _buildSelectedReportCard(_selectedReport!),
+            ),
+
+          // Bottom Quick summary when no report is selected
+          if (!_isListView && _selectedReport == null)
+            Positioned(
+              bottom: 20,
+              left: 20,
+              right: 20,
+              child: reportsAsync.maybeWhen(
+                data: (reports) => Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 15,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.layers_outlined, color: AppColors.primary, size: 22),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${reports.length} points géolocalisés',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
+                            ),
+                            Text(
+                              'Touchez un marqueur pour inspecter la collecte',
+                              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                orElse: () => const SizedBox.shrink(),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMapView(AsyncValue<List<WasteReport>> reportsAsync) {
+    return reportsAsync.when(
+      data: (reports) {
+        final markers = reports.map((report) {
+          final color = _getStatusColor(report.status);
+          final isSelected = _selectedReport?.id == report.id;
+
+          return Marker(
+            width: isSelected ? 52.0 : 42.0,
+            height: isSelected ? 52.0 : 42.0,
+            point: report.location,
+            child: GestureDetector(
+              onTap: () {
+                setState(() => _selectedReport = report);
+                _mapController.move(report.location, 15);
+              },
+              child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: isSelected ? 3 : 2),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.1),
-                      blurRadius: 15,
-                      offset: const Offset(0, 8),
+                      color: color.withValues(alpha: 0.4),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-                child: Row(
+                child: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+            ),
+          );
+        }).toList();
+
+        // User location marker
+        final allMarkers = List<Marker>.from(markers);
+        if (_currentPosition != null) {
+          allMarkers.add(
+            Marker(
+              point: _currentPosition!,
+              width: 30,
+              height: 30,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade600,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: [
+                    BoxShadow(color: Colors.blue.withValues(alpha: 0.4), blurRadius: 6),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return FlutterMap(
+          mapController: _mapController,
+          options: const MapOptions(
+            initialCenter: LatLng(9.5092, -13.7122), // Conakry
+            initialZoom: 13,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.covades.app',
+            ),
+            MarkerLayer(markers: allMarkers),
+          ],
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      error: (err, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.map_outlined, size: 48, color: Colors.grey),
+              const SizedBox(height: 12),
+              Text('Erreur de chargement: $err', textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => ref.invalidate(wasteReportsProvider),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+                child: const Text('Réessayer', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectedReportCard(WasteReport report) {
+    final statusColor = _getStatusColor(report.status);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  report.status.toUpperCase(),
+                  style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: const Icon(Icons.close, size: 20, color: Colors.grey),
+                onPressed: () => setState(() => _selectedReport = null),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                  image: (report.photos.isNotEmpty && report.photos.first.startsWith('http'))
+                      ? DecorationImage(image: NetworkImage(report.photos.first), fit: BoxFit.cover)
+                      : null,
+                ),
+                child: (report.photos.isEmpty || !report.photos.first.startsWith('http'))
+                    ? const Icon(Icons.delete_sweep_outlined, color: AppColors.primary, size: 24)
+                    : null,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(Icons.location_on_rounded, color: AppColors.primary),
+                    Text(
+                      'Déchet ${report.category.toUpperCase()}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimary),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Signalements à proximité',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                          Text(
-                            '${reports.length} collectes disponibles dans votre zone',
-                            style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: 2),
+                    Text(
+                      report.address ?? 'Zone locale (${report.commune ?? 'Ratoma'})',
+                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              orElse: () => const SizedBox.shrink(),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                context.push(
+                  '/dashboard-pme/carte/details',
+                  extra: report,
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                elevation: 0,
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.visibility_outlined, size: 18),
+                  SizedBox(width: 8),
+                  Text('Examiner et prendre en charge', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildListView(AsyncValue<List<WasteReport>> reportsAsync) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 70),
+        child: reportsAsync.when(
+          data: (reports) {
+            if (reports.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.delete_outline, size: 48, color: Colors.grey),
+                    const SizedBox(height: 12),
+                    Text('Aucun signalement géolocalisé', style: TextStyle(color: Colors.grey.shade600)),
+                  ],
+                ),
+              );
+            }
+
+            return ListView.separated(
+              padding: const EdgeInsets.all(20),
+              itemCount: reports.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final report = reports[index];
+                return InkWell(
+                  onTap: () => context.push('/dashboard-pme/carte/details', extra: report),
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(Icons.place, color: AppColors.primary, size: 22),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Déchet: ${report.category}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                report.address ?? 'Zone locale',
+                                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _getStatusColor(report.status).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            report.status,
+                            style: TextStyle(
+                              color: _getStatusColor(report.status),
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+          error: (err, _) => Center(child: Text('Erreur: $err')),
+        ),
       ),
     );
   }

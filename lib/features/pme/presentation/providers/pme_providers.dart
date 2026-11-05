@@ -27,11 +27,15 @@ final pmePaymentHistoryProvider = FutureProvider<List<PmePaymentHistoryItem>>((r
   return ref.watch(pmeRepositoryProvider).getPaymentHistory();
 });
 
-final pmeNotificationsProvider = StreamProvider<List<PmeNotification>>((ref) async* {
-  final notifs = await ref.watch(pmeRepositoryProvider).getNotifications();
-  yield notifs;
+final pmePrestationsProvider = FutureProvider<List<PmePrestation>>((ref) async {
+  return ref.watch(pmeRepositoryProvider).getPrestations();
 });
 
+final pmeNotificationsProvider = FutureProvider<List<PmeNotification>>((ref) async {
+  return ref.watch(pmeRepositoryProvider).getNotifications();
+});
+
+// Streams pour compatibilité descendante
 final pmeReportsStreamProvider = StreamProvider<List<Map<String, dynamic>>>((ref) async* {
   yield [];
 });

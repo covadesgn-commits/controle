@@ -14,8 +14,10 @@ class ApiClient {
     _dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 15),
+        // Délai de 60s pour gérer le temps de réveil à froid (cold start) de Render
+        connectTimeout: const Duration(seconds: 60),
+        receiveTimeout: const Duration(seconds: 60),
+        sendTimeout: const Duration(seconds: 60),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -30,9 +32,24 @@ class ApiClient {
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          if (kDebugMode) {
+            print('🌐 [ApiClient] ${options.method} ${options.uri}');
+          }
           return handler.next(options);
         },
+        onResponse: (response, handler) {
+          if (kDebugMode) {
+            print('✅ [ApiClient] ${response.statusCode} ${response.requestOptions.uri}');
+          }
+          return handler.next(response);
+        },
         onError: (DioException error, handler) {
+          if (kDebugMode) {
+            print('❌ [ApiClient] Error: ${error.type} - ${error.message} on ${error.requestOptions.uri}');
+            if (error.response != null) {
+              print('❌ [ApiClient] Response data: ${error.response?.data}');
+            }
+          }
           return handler.next(error);
         },
       ),

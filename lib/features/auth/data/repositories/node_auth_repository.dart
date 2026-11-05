@@ -95,8 +95,12 @@ class NodeAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    final cleanId = email.trim();
+    final isEmail = cleanId.contains('@');
     final response = await _apiClient.post('/api/auth/login', data: {
-      'email': email.trim().toLowerCase(),
+      'phone': cleanId,
+      'email': isEmail ? cleanId.toLowerCase() : cleanId,
+      'identifier': cleanId,
       'password': password,
     });
 

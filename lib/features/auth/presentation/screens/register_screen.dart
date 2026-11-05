@@ -395,7 +395,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                     // 3. Localisation : Liste déroulante des Villes de Guinée
                     DropdownButtonFormField<String>(
-                      value: _selectedCity,
+                      initialValue: _selectedCity,
                       decoration: InputDecoration(
                         labelText: 'Ville de Guinée *',
                         prefixIcon: const Icon(Icons.location_city_outlined, color: AppColors.primary),
@@ -421,7 +421,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                     // 4. Localisation : Liste déroulante des Communes correspondantes
                     DropdownButtonFormField<String>(
-                      value: _selectedCommune.isNotEmpty && availableCommunes.contains(_selectedCommune)
+                      initialValue: _selectedCommune.isNotEmpty && availableCommunes.contains(_selectedCommune)
                           ? _selectedCommune
                           : (availableCommunes.isNotEmpty ? availableCommunes.first : null),
                       decoration: InputDecoration(

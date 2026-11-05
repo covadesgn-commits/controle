@@ -317,11 +317,10 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
                 border: Border.all(color: AppColors.getBorderColor(context)),
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _InfoColumn(title: 'Zone', value: _userCommune),
-                  _InfoColumn(title: 'IFU', value: ifu),
-                  _InfoColumn(title: 'RCCM', value: rccm),
+                  Expanded(child: _InfoColumn(title: 'Zone', value: _userCommune)),
+                  Expanded(child: _InfoColumn(title: 'IFU', value: ifu)),
+                  Expanded(child: _InfoColumn(title: 'RCCM', value: rccm)),
                 ],
               ),
             ),

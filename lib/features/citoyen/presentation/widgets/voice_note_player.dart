@@ -129,13 +129,18 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Message vocal citoyen',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    const Expanded(
+                      child: Text(
+                        'Message vocal citoyen',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       '${_formatDuration(_position)} / ${_formatDuration(_duration)}',
-                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),

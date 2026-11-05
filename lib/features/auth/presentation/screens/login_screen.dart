@@ -47,13 +47,76 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(ErrorHandler.getErrorMessage(e)),
-            backgroundColor: AppColors.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        final errorMsg = ErrorHandler.getErrorMessage(e);
+        final isPending = errorMsg.toLowerCase().contains('en attente de validation');
+        final isRejected = errorMsg.toLowerCase().contains('rejetée par la mairie');
+
+        if (isPending) {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: const Row(
+                children: [
+                  Icon(Icons.hourglass_top_rounded, color: AppColors.primary, size: 28),
+                  SizedBox(width: 12),
+                  Text('Dossier en attente', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                ],
+              ),
+              content: const Text(
+                'Votre structure PME est enregistrée avec succès. Elle est actuellement en attente d\'agrément par les services de la Mairie de votre commune.\n\nDès validation municipale, vous pourrez accéder à l\'ensemble des fonctionnalités de collecte et de suivi.',
+                style: TextStyle(fontSize: 14, height: 1.5),
+              ),
+              actions: [
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Compris', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
+          );
+        } else if (isRejected) {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: const Row(
+                children: [
+                  Icon(Icons.cancel_outlined, color: AppColors.error, size: 28),
+                  SizedBox(width: 12),
+                  Text('Demande refusée', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                ],
+              ),
+              content: Text(
+                '$errorMsg\n\nVeuillez contacter les services techniques de votre Mairie ou le support CoVaDeS pour régulariser votre dossier.',
+                style: const TextStyle(fontSize: 14, height: 1.5),
+              ),
+              actions: [
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.error,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Fermer', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

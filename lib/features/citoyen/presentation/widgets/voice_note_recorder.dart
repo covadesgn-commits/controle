@@ -198,56 +198,61 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
 
     if (_isRecording) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.08),
+          color: AppColors.error.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primary, width: 1.5),
+          border: Border.all(color: AppColors.error.withValues(alpha: 0.4), width: 1.5),
         ),
         child: Row(
           children: [
             Container(
-              width: 12,
-              height: 12,
+              width: 10,
+              height: 10,
               decoration: const BoxDecoration(
                 color: Colors.red,
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Enregistrement vocal en cours...',
+                    'Enregistrement vocal...',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
-                      color: AppColors.primaryDark,
+                      color: AppColors.textPrimary,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Durée : ${_formatDuration(_recordDuration)} (Max 02:00)',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    '${_formatDuration(_recordDuration)} (Max 02:00)',
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
+                backgroundColor: AppColors.error,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                minimumSize: const Size(0, 36),
+                minimumSize: const Size(0, 34),
                 elevation: 0,
               ),
               onPressed: _stopRecording,
-              icon: const Icon(Icons.stop_rounded, size: 18),
-              label: const Text('Arrêter', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              icon: const Icon(Icons.stop_rounded, size: 16),
+              label: const Text('Arrêter', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -259,7 +264,7 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
       final currentSec = _playPosition.inSeconds;
 
       return Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: cardBg,
           borderRadius: BorderRadius.circular(16),
@@ -274,6 +279,7 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               children: [
@@ -281,7 +287,7 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
                   onTap: _togglePlay,
                   borderRadius: BorderRadius.circular(30),
                   child: Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(8),
                     decoration: const BoxDecoration(
                       color: AppColors.primary,
                       shape: BoxShape.circle,
@@ -289,33 +295,38 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
                     child: Icon(
                       _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                       color: Colors.white,
-                      size: 22,
+                      size: 20,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Message vocal enregistré',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          const Expanded(
+                            child: Text(
+                              'Note vocale enregistrée',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.textPrimary),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
+                          const SizedBox(width: 6),
                           Text(
                             '${_formatDurationObj(_playPosition)} / ${_formatDuration(totalSec)}',
-                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
                           trackHeight: 3,
-                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),
                           activeTrackColor: AppColors.primary,
                           inactiveTrackColor: AppColors.primary.withValues(alpha: 0.2),
                           thumbColor: AppColors.primary,
@@ -336,6 +347,8 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 20),
                   tooltip: 'Supprimer l\'enregistrement',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   onPressed: _deleteRecording,
                 ),
               ],
@@ -346,7 +359,7 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(16),
@@ -362,34 +375,41 @@ class _VoiceNoteRecorderState extends State<VoiceNoteRecorder> {
             ),
             child: const Icon(Icons.mic_none_rounded, color: AppColors.primary, size: 20),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   'Message vocal (optionnel)',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textPrimary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
+                SizedBox(height: 2),
                 Text(
-                  'Décrivez les déchets ou l\'accès par la voix',
+                  'Décrivez les déchets par la voix',
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 8),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              minimumSize: const Size(0, 36),
+              minimumSize: const Size(0, 34),
               elevation: 0,
             ),
             onPressed: _startRecording,
             icon: const Icon(Icons.mic_rounded, size: 16),
-            label: const Text('Enregistrer', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            label: const Text('Enregistrer', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

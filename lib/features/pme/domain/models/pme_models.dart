@@ -18,6 +18,11 @@ class PmeProfile {
   final double? latitude;
   final double? longitude;
   final String? zoneId;
+  final String? zoneName;
+  final String validationStatus; // 'pending', 'approved', 'rejected'
+  final bool isActive;
+  final String? rejectionReason;
+  final String? assignedMairieName;
 
   PmeProfile({
     required this.id,
@@ -36,7 +41,16 @@ class PmeProfile {
     this.latitude,
     this.longitude,
     this.zoneId,
+    this.zoneName,
+    this.validationStatus = 'approved',
+    this.isActive = true,
+    this.rejectionReason,
+    this.assignedMairieName,
   });
+
+  bool get isApproved => validationStatus == 'approved' && isActive;
+  bool get isPending => validationStatus == 'pending' || !isActive;
+  bool get isRejected => validationStatus == 'rejected';
 
   factory PmeProfile.fromJson(
     Map<String, dynamic> json,
@@ -61,13 +75,32 @@ class PmeProfile {
     final commune = (loc is Map ? loc['commune'] : null) ?? json['location_commune'];
     final quartier = (loc is Map ? loc['quartier'] : null) ?? json['location_quartier'];
 
+    String? zoneId;
+    String? zoneName;
+    final zoneRaw = infoJson?['zone'];
+    if (zoneRaw is Map) {
+      zoneId = (zoneRaw['_id'] ?? zoneRaw['id'])?.toString();
+      zoneName = zoneRaw['name']?.toString();
+    } else if (zoneRaw != null) {
+      zoneId = zoneRaw.toString();
+    }
+
+    String? mairieName;
+    final mairieRaw = json['assignedMairie'];
+    if (mairieRaw is Map) {
+      mairieName = mairieRaw['name']?.toString();
+    }
+
+    final valStatus = (json['validationStatus'] ?? infoJson?['validationStatus'] ?? 'approved').toString();
+    final active = json['isActive'] == true || json['isactive'] == true;
+
     return PmeProfile(
       id: (json['_id'] ?? json['id'] ?? '').toString(),
       name: json['name'] ?? '',
       email: json['email'] ?? '',
       phone: json['phone'] ?? '',
       avatar: json['avatar'],
-      businessName: infoJson?['businessName'] ?? infoJson?['businessname'],
+      businessName: infoJson?['businessName'] ?? infoJson?['businessname'] ?? json['name'],
       licenseNumber: infoJson?['licenseNumber'] ?? infoJson?['licensenumber'],
       ifu: infoJson?['ifu'],
       rccm: infoJson?['rccm'],
@@ -77,7 +110,12 @@ class PmeProfile {
       locationQuartier: quartier?.toString(),
       latitude: lat,
       longitude: lng,
-      zoneId: (infoJson?['zone'] is Map ? infoJson!['zone']['_id'] : infoJson?['zone'])?.toString() ?? infoJson?['zone_id']?.toString(),
+      zoneId: zoneId,
+      zoneName: zoneName,
+      validationStatus: valStatus,
+      isActive: active,
+      rejectionReason: (json['rejectionReason'] ?? infoJson?['rejectionReason'])?.toString(),
+      assignedMairieName: mairieName,
     );
   }
 }
@@ -89,11 +127,14 @@ class PmeClient {
   final String? phone;
   final String? email;
   final String? address;
+  final String? commune;
+  final String? quartier;
   final String subscriptionStatus; // 'active', 'inactive'
   final String paymentStatus;      // 'A jour', 'En retard', 'Non payé'
   final double monthlyRate;
   final DateTime? lastPaymentDate;
   final DateTime subscribedAt;
+  final String? reference;
 
   PmeClient({
     required this.id,
@@ -101,11 +142,14 @@ class PmeClient {
     this.phone,
     this.email,
     this.address,
+    this.commune,
+    this.quartier,
     required this.subscriptionStatus,
     required this.paymentStatus,
     required this.monthlyRate,
     this.lastPaymentDate,
     required this.subscribedAt,
+    this.reference,
   });
 
   factory PmeClient.fromJson(Map<String, dynamic> json) {
@@ -117,39 +161,93 @@ class PmeClient {
 
     final payments = json['payments'] as List<dynamic>? ?? [];
 
-    String paymentStatus = 'Non payé';
+    String paymentStatus = (json['paymentStatus'] ?? 'A jour').toString();
     DateTime? lastPaymentDate;
     if (payments.isNotEmpty) {
       final latest = payments.first as Map<String, dynamic>;
       final dateStr = (latest['createdAt'] ?? latest['createdat'] ?? latest['datePaiement'])?.toString();
       lastPaymentDate = dateStr != null ? DateTime.tryParse(dateStr) : null;
-
-      if (lastPaymentDate != null) {
-        final daysSince = DateTime.now().difference(lastPaymentDate).inDays;
-        if (daysSince <= 35) {
-          paymentStatus = 'A jour';
-        } else if (daysSince <= 60) {
-          paymentStatus = 'En retard';
-        } else {
-          paymentStatus = 'Non payé';
-        }
-      }
     }
 
-    final addressStr = user['location']?['address'] ?? user['location_address'] ?? json['address'];
-    final subAtStr = (json['startDate'] ?? json['createdAt'] ?? json['createdat'])?.toString();
+    final addressStr = json['address'] ?? user['location']?['address'] ?? user['location_address'];
+    final communeStr = json['commune'] ?? user['location']?['commune'];
+    final quartierStr = json['quartier'] ?? user['location']?['quartier'];
+    final subAtStr = (json['subscribedAt'] ?? json['startDate'] ?? json['createdAt'])?.toString();
 
     return PmeClient(
-      id: (user['_id'] ?? user['id'] ?? json['_id'] ?? json['id'] ?? json['citizen_id'] ?? json['citizen'] ?? '').toString(),
-      name: (user['name'] ?? json['name'] ?? 'Inconnu').toString(),
-      phone: (user['phone'] ?? json['phone'])?.toString(),
-      email: (user['email'] ?? json['email'])?.toString(),
+      id: (json['id'] ?? json['_id'] ?? user['_id'] ?? user['id'] ?? '').toString(),
+      name: (json['name'] ?? user['name'] ?? 'Citoyen').toString(),
+      phone: (json['phone'] ?? user['phone'])?.toString(),
+      email: (json['email'] ?? user['email'])?.toString(),
       address: addressStr?.toString(),
-      subscriptionStatus: (json['status'] ?? json['statut'] ?? 'active').toString(),
+      commune: communeStr?.toString(),
+      quartier: quartierStr?.toString(),
+      subscriptionStatus: (json['subscriptionStatus'] ?? json['status'] ?? 'active').toString(),
       paymentStatus: paymentStatus,
-      monthlyRate: (json['amount'] ?? json['montant'] as num?)?.toDouble() ?? 30000.0,
+      monthlyRate: (json['monthlyRate'] ?? json['amount'] ?? json['montant'] as num?)?.toDouble() ?? 30000.0,
       lastPaymentDate: lastPaymentDate,
       subscribedAt: subAtStr != null ? DateTime.tryParse(subAtStr) ?? DateTime.now() : DateTime.now(),
+      reference: json['reference']?.toString(),
+    );
+  }
+}
+
+// ─── PME Prestation (événementielle) ─────────────────────────────────────────
+class PmePrestation {
+  final String id;
+  final String citizenName;
+  final String? citizenPhone;
+  final String eventType;
+  final String wasteType;
+  final String peopleCount;
+  final String address;
+  final String commune;
+  final String? quartier;
+  final String status; // 'pending', 'accepted', 'rejected', 'completed'
+  final String? rejectionReason;
+  final String? notes;
+  final DateTime eventDate;
+  final DateTime createdAt;
+
+  PmePrestation({
+    required this.id,
+    required this.citizenName,
+    this.citizenPhone,
+    required this.eventType,
+    required this.wasteType,
+    required this.peopleCount,
+    required this.address,
+    required this.commune,
+    this.quartier,
+    required this.status,
+    this.rejectionReason,
+    this.notes,
+    required this.eventDate,
+    required this.createdAt,
+  });
+
+  factory PmePrestation.fromJson(Map<String, dynamic> json) {
+    final citizen = json['citizen'] is Map ? json['citizen'] as Map<String, dynamic> : {};
+    final loc = json['location'] is Map ? json['location'] as Map<String, dynamic> : {};
+
+    final evDateStr = json['eventDate']?.toString();
+    final crDateStr = json['createdAt']?.toString();
+
+    return PmePrestation(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      citizenName: (citizen['name'] ?? json['citizenName'] ?? 'Citoyen').toString(),
+      citizenPhone: citizen['phone']?.toString(),
+      eventType: (json['eventType'] ?? 'Événement').toString(),
+      wasteType: (json['wasteType'] ?? 'Déchets divers').toString(),
+      peopleCount: (json['peopleCount'] ?? '').toString(),
+      address: (loc['address'] ?? '').toString(),
+      commune: (loc['commune'] ?? 'Conakry').toString(),
+      quartier: loc['quartier']?.toString(),
+      status: (json['status'] ?? 'pending').toString(),
+      rejectionReason: json['rejectionReason']?.toString(),
+      notes: json['notes']?.toString(),
+      eventDate: evDateStr != null ? DateTime.tryParse(evDateStr) ?? DateTime.now() : DateTime.now(),
+      createdAt: crDateStr != null ? DateTime.tryParse(crDateStr) ?? DateTime.now() : DateTime.now(),
     );
   }
 }
@@ -185,6 +283,7 @@ class PmePaymentHistoryItem {
   final String statut;
   final DateTime? createdAt;
   final String? reference;
+  final String? paymentMethod;
 
   PmePaymentHistoryItem({
     required this.id,
@@ -193,6 +292,7 @@ class PmePaymentHistoryItem {
     required this.statut,
     this.createdAt,
     this.reference,
+    this.paymentMethod,
   });
 
   factory PmePaymentHistoryItem.fromJson(Map<String, dynamic> json) {
@@ -206,9 +306,10 @@ class PmePaymentHistoryItem {
       id: (json['_id'] ?? json['id'] ?? '').toString(),
       citoyenName: citoyenName,
       montant: (json['amount'] ?? json['montant'] as num?)?.toDouble() ?? 0.0,
-      statut: (json['status'] ?? json['statut'] ?? 'pending').toString(),
+      statut: (json['status'] ?? json['statut'] ?? 'payé').toString(),
       createdAt: dateStr != null ? DateTime.tryParse(dateStr) : null,
       reference: json['reference']?.toString(),
+      paymentMethod: json['paymentMethod']?.toString(),
     );
   }
 }

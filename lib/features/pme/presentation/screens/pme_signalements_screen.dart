@@ -289,7 +289,12 @@ class _PmeSignalementsScreenState extends ConsumerState<PmeSignalementsScreen> {
 
     return GestureDetector(
       onTap: () {
-        context.push('/dashboard-pme/signalements/details', extra: report);
+        final currentLoc = GoRouterState.of(context).matchedLocation;
+        if (currentLoc.contains('interventions')) {
+          context.push('/dashboard-pme/interventions/details', extra: report);
+        } else {
+          context.push('/dashboard-pme/signalements/details', extra: report);
+        }
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
@@ -395,10 +400,14 @@ class _PmeSignalementsScreenState extends ConsumerState<PmeSignalementsScreen> {
               ),
             ],
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
               children: [
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     _buildPriorityPill(report.priority),
                     const SizedBox(width: 8),

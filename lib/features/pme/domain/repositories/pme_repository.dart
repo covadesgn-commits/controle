@@ -7,6 +7,9 @@ abstract class PmeRepository {
   Future<PmeStats> getPmeStats();
   Future<List<PmePaymentHistoryItem>> getPaymentHistory();
   Future<List<PmeNotification>> getNotifications();
+  Future<List<PmePrestation>> getPrestations();
   Future<void> updateReportStatus(String reportId, String status, {String? notes});
+  Future<void> updatePrestationStatus(String prestationId, String status, {String? reason});
+  Future<PmeProfile?> updatePmeProfile(Map<String, dynamic> data);
   Future<void> logout();
 }

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -9,41 +8,37 @@ enum AppEnvironment {
 }
 
 class ApiConfig {
-  // 📍 Adresse IP locale de votre machine réseau (Wi-Fi)
+  // 📍 Adresse IP locale de développement sur Wi-Fi (si besoin de test local)
   static const String localNetworkIp = '192.168.1.113';
   
   // 🔌 Port du serveur backend Node.js
   static const int defaultPort = 5000;
 
-  // 🌐 URL par défaut du serveur distant ou Ngrok (si applicable)
-  static const String publicRemoteUrl = 'https://covades-api.onrender.com';
+  // 🌐 URL de production officielle du serveur backend CoVaDeS sur Render
+  static const String publicRemoteUrl = 'https://covades-backend-1.onrender.com';
 
   /// Détermine automatiquement l'URL de base optimale selon le contexte
   static String get baseUrl {
     // 1. Priorité aux arguments passés au build (--dart-define=API_URL=...)
     const dartDefineUrl = String.fromEnvironment('API_URL');
     if (dartDefineUrl.isNotEmpty) {
-      return dartDefineUrl;
+      return dartDefineUrl.trim();
     }
 
     // 2. Priorité aux variables d'environnement (.env)
     final envUrl = dotenv.env['BACKEND_URL'];
-    if (envUrl != null && envUrl.isNotEmpty) {
-      return envUrl;
+    if (envUrl != null && envUrl.trim().isNotEmpty) {
+      return envUrl.trim();
     }
 
-    // 3. Basculement automatique selon la plateforme et l'appareil
+    // 3. Basculement automatique selon la plateforme et l'environnement
     if (kIsWeb) {
-      return 'http://localhost:$defaultPort';
+      return kReleaseMode ? publicRemoteUrl : 'http://localhost:$defaultPort';
     }
 
-    if (Platform.isAndroid || Platform.isIOS) {
-      // 📱 Pour les tests sur téléphone physique connecté en Wi-Fi :
-      // Utilise directement l'IP local de votre PC (ex: http://192.168.1.113:5000)
-      return 'http://$localNetworkIp:$defaultPort';
-    }
-
-    return 'http://localhost:$defaultPort';
+    // Sur Android ou iOS, par défaut cibler le serveur distant officiel Render
+    // pour garantir la connectivité partout (4G, Wi-Fi différent, etc.)
+    return publicRemoteUrl;
   }
 
   /// Permet de basculer facilement l'URL dynamiquement

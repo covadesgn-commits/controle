@@ -263,12 +263,13 @@ final goRouter = GoRouter(
       ],
     ),
 
-    // Dashboard Shell Route for PME
+    // Dashboard Shell Route for PME (5 branches complètes : Accueil, Carte, Interventions, Clients, Entreprise)
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
         return PmeShellScreen(navigationShell: navigationShell);
       },
       branches: [
+        // 0. Accueil
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -289,23 +290,40 @@ final goRouter = GoRouter(
             ),
           ],
         ),
+
+        // 1. Carte des signalements
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/dashboard-pme/carte',
               builder: (context, state) => const PmeMapScreen(),
               routes: [
-                 GoRoute(
+                GoRoute(
                   path: 'details',
-                  builder: (context, state) {
-                    final extra = state.extra as Map<String, dynamic>?;
-                    return PmeSignalementDetailScreen(arguments: extra);
-                  },
+                  builder: (context, state) => PmeSignalementDetailScreen(arguments: state.extra),
                 ),
               ],
             ),
           ],
         ),
+
+        // 2. Interventions & Collectes
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/dashboard-pme/interventions',
+              builder: (context, state) => const PmeSignalementsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'details',
+                  builder: (context, state) => PmeSignalementDetailScreen(arguments: state.extra),
+                ),
+              ],
+            ),
+          ],
+        ),
+
+        // 3. Clients & Abonnements
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -314,6 +332,8 @@ final goRouter = GoRouter(
             ),
           ],
         ),
+
+        // 4. Entreprise & Profil
         StatefulShellBranch(
           routes: [
             GoRoute(

@@ -16,7 +16,9 @@ class NodePmeRepository implements PmeRepository {
         final u = response.data['data'];
         return PmeProfile.fromJson(u, u['pmeInfo']);
       }
-    } catch (_) {}
+    } catch (e) {
+      // Retourner null ou profil en cache si possible
+    }
     return null;
   }
 
@@ -38,38 +40,9 @@ class NodePmeRepository implements PmeRepository {
       final response = await _apiClient.get('/api/pme/clients');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
-        return list.map((json) {
-          final citizen = (json['citizen'] is Map)
-              ? json['citizen'] as Map<String, dynamic>
-              : ((json['citoyen'] is Map) ? json['citoyen'] as Map<String, dynamic> : json);
-
-          final id = (json['id'] ?? json['_id'] ?? citizen['_id'] ?? citizen['id'] ?? '').toString();
-          final name = (json['name'] ?? citizen['name'] ?? 'Citoyen').toString();
-          final phone = (json['phone'] ?? citizen['phone'])?.toString();
-          final email = (json['email'] ?? citizen['email'])?.toString();
-          final address = (json['address'] ?? citizen['location']?['address'] ?? citizen['location_address'])?.toString();
-          final status = (json['subscriptionStatus'] ?? json['statut'] ?? json['status'] ?? 'active').toString();
-          final paymentStatus = (json['paymentStatus'] ?? 'A jour').toString();
-          final monthlyRate = (json['monthlyRate'] as num?)?.toDouble() ?? (json['montant'] as num?)?.toDouble() ?? 30000;
-          final dateStr = (json['subscribedAt'] ?? json['createdAt'])?.toString();
-          final subscribedAt = dateStr != null ? DateTime.tryParse(dateStr) ?? DateTime.now() : DateTime.now();
-
-          return PmeClient(
-            id: id,
-            name: name,
-            phone: phone,
-            email: email,
-            address: address,
-            subscriptionStatus: status,
-            paymentStatus: paymentStatus,
-            monthlyRate: monthlyRate,
-            subscribedAt: subscribedAt,
-          );
-        }).toList();
+        return list.map((json) => PmeClient.fromJson(json)).toList();
       }
-    } catch (e) {
-      rethrow;
-    }
+    } catch (_) {}
     return [];
   }
 
@@ -106,12 +79,21 @@ class NodePmeRepository implements PmeRepository {
   @override
   Future<List<PmePaymentHistoryItem>> getPaymentHistory() async {
     try {
-      final response = await _apiClient.get('/api/payments');
+      // Priorité à l'endpoint dédié /api/pme/payments qui contient les règlements d'abonnements citoyens
+      final response = await _apiClient.get('/api/pme/payments');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((json) => PmePaymentHistoryItem.fromJson(json)).toList();
       }
-    } catch (_) {}
+    } catch (_) {
+      try {
+        final fallback = await _apiClient.get('/api/payments');
+        if (fallback.data['success'] == true && fallback.data['data'] != null) {
+          final list = fallback.data['data'] as List;
+          return list.map((json) => PmePaymentHistoryItem.fromJson(json)).toList();
+        }
+      } catch (_) {}
+    }
     return [];
   }
 
@@ -122,6 +104,18 @@ class NodePmeRepository implements PmeRepository {
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((json) => PmeNotification.fromJson(json)).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  @override
+  Future<List<PmePrestation>> getPrestations() async {
+    try {
+      final response = await _apiClient.get('/api/pme/prestations');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = response.data['data'] as List;
+        return list.map((json) => PmePrestation.fromJson(json)).toList();
       }
     } catch (_) {}
     return [];
@@ -139,6 +133,33 @@ class NodePmeRepository implements PmeRepository {
     if (response.data['success'] != true) {
       throw Exception(response.data['message'] ?? 'Erreur lors de la mise à jour du statut');
     }
+  }
+
+  @override
+  Future<void> updatePrestationStatus(String prestationId, String status, {String? reason}) async {
+    final response = await _apiClient.put(
+      '/api/pme/prestations/$prestationId/status',
+      data: {
+        'status': status,
+        if (reason != null && reason.isNotEmpty) 'reason': reason,
+      },
+    );
+    if (response.data['success'] != true) {
+      throw Exception(response.data['message'] ?? 'Erreur lors de la mise à jour de la prestation');
+    }
+  }
+
+  @override
+  Future<PmeProfile?> updatePmeProfile(Map<String, dynamic> data) async {
+    final response = await _apiClient.put(
+      '/api/pme/profile',
+      data: data,
+    );
+    if (response.data['success'] == true && response.data['data'] != null) {
+      final u = response.data['data'];
+      return PmeProfile.fromJson(u, u['pmeInfo']);
+    }
+    throw Exception(response.data['message'] ?? 'Erreur lors de la mise à jour du profil');
   }
 
   @override
