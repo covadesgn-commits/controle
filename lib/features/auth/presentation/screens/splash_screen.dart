@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/services/token_storage_service.dart';
+import '../../../../core/theme/theme.dart';
+import '../../../../shared/widgets/covades_animated_entry.dart';
 import '../../../../shared/widgets/primary_button.dart';
-import '../../../../core/theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -12,7 +13,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+  late final AnimationController _controller;
 
   @override
   void initState() {
@@ -40,7 +41,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.primaryDarkest,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -49,89 +50,118 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             fit: BoxFit.cover,
           ),
           Container(
-            color: Colors.black.withValues(alpha: 0.6),
+            color: AppColors.primaryDarkest.withValues(alpha: 0.68),
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xxl,
+                vertical: AppSpacing.xxxl,
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Spacer(),
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Image.asset(
-                              'asset/logoPoubelleSA.png',
-                              width: 170,
-                              height: 170,
-                              fit: BoxFit.contain,
-                            ),
-                            RotationTransition(
-                              turns: _controller,
-                              child: Image.asset(
-                                'asset/logoFlecheSA.png',
+                  CovadesAnimatedEntry(
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Image.asset(
+                                'asset/logoPoubelleSA.png',
                                 width: 170,
                                 height: 170,
                                 fit: BoxFit.contain,
                               ),
-                            ),
-                          ],
-                        ),
-                        Transform.translate(
-                          offset: const Offset(0, -6),
-                          child: Image.asset(
-                            'asset/logoNameSA.png',
-                            width: 210,
-                            fit: BoxFit.contain,
+                              RotationTransition(
+                                turns: _controller,
+                                child: Image.asset(
+                                  'asset/logoFlecheSA.png',
+                                  width: 170,
+                                  height: 170,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                          Transform.translate(
+                            offset: const Offset(0, -6),
+                            child: Image.asset(
+                              'asset/logoNameSA.png',
+                              width: 210,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  const Center(
-                    child: Text(
-                      'Collecte et Valorisation des Dechets par Signalement',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                  const SizedBox(height: AppSpacing.xxl),
+                  CovadesAnimatedEntry(
+                    index: 1,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withValues(alpha: 0.1),
+                        borderRadius: AppRadius.lgBorder,
+                        border: Border.all(
+                          color: AppColors.white.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      child: const Text(
+                        'Collecte et Valorisation des Dechets par Signalement',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: AppColors.white,
+                          fontWeight: FontWeight.w700,
+                          height: 1.35,
+                          letterSpacing: 0.2,
+                        ),
                       ),
                     ),
                   ),
                   const Spacer(),
-                  PrimaryButton(
-                    text: 'Commencer',
-                    onPressed: () => context.go('/profile_selection'),
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'Déjà un compte ? ',
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      GestureDetector(
-                        onTap: () => context.go('/login'),
-                        child: const Text(
-                          'Se connecter',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            decoration: TextDecoration.underline,
-                          ),
+                  CovadesAnimatedEntry(
+                    index: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PrimaryButton(
+                          text: 'Commencer',
+                          onPressed: () => context.go('/profile_selection'),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: AppSpacing.xl),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'Déjà un compte ? ',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                            GestureDetector(
+                              onTap: () => context.go('/login'),
+                              child: const Text(
+                                'Se connecter',
+                                style: TextStyle(
+                                  color: AppColors.white,
+                                  fontWeight: FontWeight.w700,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: AppColors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -142,4 +172,3 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     );
   }
 }
-

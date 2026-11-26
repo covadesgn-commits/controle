@@ -16,7 +16,7 @@ class CovadesStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = _resolveStyle(status.toLowerCase().trim());
+    final style = _resolveStyle(context, status.toLowerCase().trim());
 
     return AnimatedContainer(
       duration: AppMotion.fast,
@@ -52,7 +52,7 @@ class CovadesStatusBadge extends StatelessWidget {
     );
   }
 
-  static _StatusStyle _resolveStyle(String s) {
+  static _StatusStyle _resolveStyle(BuildContext context, String s) {
     switch (s) {
       // Reports pipeline
       case 'reçu':
@@ -65,28 +65,50 @@ class CovadesStatusBadge extends StatelessWidget {
       case 'en_route':
       case 'processing':
       case 'shipped':
-        return const _StatusStyle('En cours', AppColors.primaryDark, Icons.local_shipping_outlined);
+      case 'réservé':
+        return _StatusStyle(
+          s == 'réservé' ? 'Réservé' : 'En cours',
+          AppColors.primaryDark,
+          Icons.local_shipping_outlined,
+        );
       case 'collectée':
       case 'livrée_ztt':
       case 'tri_effectué':
       case 'disponible_matière':
-        return const _StatusStyle('Valorisation', AppColors.primaryDark, Icons.recycling_rounded);
+      case 'disponible':
+        return _StatusStyle(
+          s == 'disponible' ? 'Disponible' : 'Valorisation',
+          AppColors.primary,
+          Icons.recycling_rounded,
+        );
       case 'récupéré_usine':
+      case 'récupéré':
       case 'completed':
       case 'delivered':
       case 'approved':
       case 'active':
-        return const _StatusStyle('Validé', AppColors.success, Icons.verified_rounded);
+        return _StatusStyle(
+          s == 'récupéré' ? 'Récupéré' : 'Validé',
+          AppColors.success,
+          Icons.verified_rounded,
+        );
+      case 'refunded':
+        return const _StatusStyle('Remboursé', AppColors.primaryDark, Icons.replay_rounded);
       case 'rejetée':
       case 'rejected':
       case 'annulée':
       case 'cancelled':
       case 'expired':
-        return const _StatusStyle('Annulé', AppColors.error, Icons.cancel_outlined);
+      case 'failed':
+        return _StatusStyle(
+          s == 'failed' ? 'Échoué' : 'Annulé',
+          AppColors.error,
+          Icons.cancel_outlined,
+        );
       default:
         return _StatusStyle(
           s.isEmpty ? 'Inconnu' : s.replaceAll('_', ' '),
-          AppColors.textSecondary,
+          AppColors.getTextSecondaryColor(context),
           null,
         );
     }

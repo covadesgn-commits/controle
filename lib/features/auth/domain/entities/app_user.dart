@@ -4,6 +4,10 @@ class AppUser {
   final String email;
   final String phone;
   final String role;
+  final bool isPhoneVerified;
+  final String validationStatus;
+  final bool isActive;
+  final String? rejectionReason;
   final String? locationCommune;
   final String? locationQuartier;
   final String? locationAddress;
@@ -19,6 +23,10 @@ class AppUser {
     required this.email,
     required this.phone,
     required this.role,
+    this.isPhoneVerified = false,
+    this.validationStatus = 'approved',
+    this.isActive = true,
+    this.rejectionReason,
     this.locationCommune,
     this.locationQuartier,
     this.locationAddress,
@@ -46,6 +54,10 @@ class AppUser {
       email: (json['email'] ?? '').toString(),
       phone: (json['phone'] ?? '').toString(),
       role: (json['role'] ?? 'citoyen').toString(),
+      isPhoneVerified: json['isPhoneVerified'] == true,
+      validationStatus: (json['validationStatus'] ?? 'approved').toString(),
+      isActive: json['isActive'] != false,
+      rejectionReason: json['rejectionReason']?.toString(),
       locationCommune: location['commune']?.toString(),
       locationQuartier: location['quartier']?.toString(),
       locationAddress: location['address']?.toString(),
@@ -65,6 +77,10 @@ class AppUser {
       'email': email,
       'phone': phone,
       'role': role,
+      'isPhoneVerified': isPhoneVerified,
+      'validationStatus': validationStatus,
+      'isActive': isActive,
+      if (rejectionReason != null) 'rejectionReason': rejectionReason,
       'avatar': avatar,
       'location': {
         'commune': locationCommune,

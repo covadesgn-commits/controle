@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme.dart';
+import 'covades_animated_entry.dart';
 
 class RoleCard extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final IconData icon;
   final bool isSelected;
   final VoidCallback onTap;
@@ -10,6 +12,7 @@ class RoleCard extends StatelessWidget {
   const RoleCard({
     super.key,
     required this.title,
+    this.subtitle,
     required this.icon,
     required this.isSelected,
     required this.onTap,
@@ -17,44 +20,66 @@ class RoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        splashColor: AppColors.primary.withValues(alpha: 0.2),
-        highlightColor: AppColors.primary.withValues(alpha: 0.1),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.white,
-            border: Border.all(
-              color: isSelected ? AppColors.primary : AppColors.border,
-              width: isSelected ? 2 : 1,
-            ),
-            borderRadius: BorderRadius.circular(16),
+    final borderColor = isSelected ? AppColors.primary : AppColors.getBorderColor(context);
+    final bgColor = isSelected
+        ? AppColors.getPrimaryTintColor(context, lightOpacity: 0.1, darkOpacity: 0.2)
+        : AppColors.getCardColor(context);
+
+    return CovadesTapScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppMotion.fast,
+        curve: AppMotion.standardCurve,
+        decoration: BoxDecoration(
+          color: bgColor,
+          border: Border.all(
+            color: borderColor,
+            width: isSelected ? 2 : 1,
           ),
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 40,
-                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+          borderRadius: AppRadius.lgBorder,
+          boxShadow: AppDecorations.subtleShadow(context),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg, horizontal: AppSpacing.md),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppColors.primary
+                    : AppColors.getPrimaryTintColor(context),
+                shape: BoxShape.circle,
               ),
-              const SizedBox(height: 12),
+              child: Icon(
+                icon,
+                size: 24,
+                color: isSelected ? AppColors.white : AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: isSelected ? AppColors.primary : AppColors.getTextPrimaryColor(context),
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: AppSpacing.xs),
               Text(
-                title,
+                subtitle!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isSelected ? AppColors.primary : AppColors.textPrimary,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  fontSize: 16,
-                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.getTextSecondaryColor(context),
+                    ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );

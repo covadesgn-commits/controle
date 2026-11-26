@@ -5,10 +5,12 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/error_handler.dart';
+import '../../../../core/utils/router.dart';
 import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/services/token_storage_service.dart';
+import '../../../../shared/widgets/covades_animated_entry.dart';
 import '../providers/auth_providers.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -196,28 +198,37 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             context: context,
             barrierDismissible: false,
             builder: (ctx) => AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: const Row(
                 children: [
-                  Icon(Icons.check_circle_rounded, color: Colors.green),
-                  SizedBox(width: 8),
+                  Icon(Icons.check_circle_rounded, color: AppColors.success),
+                  SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: Text('Demande transmise !', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    child: Text(
+                      'Demande transmise !',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),
               content: Text(
                 'Votre dossier d\'inscription $structureLabel a été transmis avec succès à la Mairie de $_selectedCommune.\n\nVotre compte reste en attente de validation par les services municipaux. Vous pourrez vous connecter dès validation de votre agrément.',
-                style: const TextStyle(fontSize: 14, height: 1.4),
+                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(height: 1.45),
               ),
               actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.go('/verify-otp?phone=${Uri.encodeComponent(phoneClean)}');
+                  },
+                  child: const Text('Vérifier OTP'),
+                ),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
                   onPressed: () {
                     Navigator.pop(ctx);
                     context.go('/login');
                   },
-                  child: const Text('Compris', style: TextStyle(color: Colors.white)),
+                  style: ElevatedButton.styleFrom(minimumSize: const Size(110, 44)),
+                  child: const Text('Compris'),
                 ),
               ],
             ),
@@ -226,8 +237,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Inscription réussie ! Connexion en cours...'),
-              backgroundColor: Colors.green,
-              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.primary,
             ),
           );
 
@@ -239,17 +249,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 return;
               }
               final role = TokenStorageService.userRole ?? widget.role;
-              if (role == 'citizen' || role == 'citoyen') {
-                context.go('/dashboard-citoyen');
-              } else if (role == 'ztt') {
-                context.go('/dashboard-ztt');
-              } else if (role == 'usine' || role == 'factory') {
-                context.go('/usine');
-              } else if (role == 'mairie') {
-                context.go('/mairie');
-              } else {
-                context.go('/dashboard-citoyen');
-              }
+              context.go(getHomeRouteForRole(role));
             }
           });
         }
@@ -352,31 +352,36 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
-        title: Text('Inscription $roleTitle', style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: AppColors.getBackgroundColor(context),
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
+        title: Text('Inscription $roleTitle'),
       ),
       body: SafeArea(
         child: Stack(
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Center(
-                      child: Icon(
-                        Icons.person_add_outlined,
-                        color: AppColors.primary,
-                        size: 52,
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: CovadesAnimatedEntry(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: AppColors.getPrimaryTintColor(context),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.person_add_outlined,
+                            color: AppColors.primary,
+                            size: 30,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.xxl),
                     
                     // 1. Nom complet / Organisation
                     CustomTextField(
@@ -537,6 +542,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
             if (_isLoading)

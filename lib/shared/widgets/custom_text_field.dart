@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme.dart';
 
 class CustomTextField extends StatefulWidget {
   final String hintText;
@@ -36,22 +36,23 @@ class _CustomTextFieldState extends State<CustomTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final hintColor = AppColors.getTextHintColor(context);
     return TextFormField(
       controller: widget.controller,
       obscureText: _isObscured,
       keyboardType: widget.keyboardType,
       validator: widget.validator,
-      style: const TextStyle(color: AppColors.textPrimary),
+      style: Theme.of(context).textTheme.bodyLarge,
       decoration: InputDecoration(
         hintText: widget.hintText,
-        prefixIcon: widget.prefixIcon != null 
-            ? Icon(widget.prefixIcon, color: AppColors.textHint) 
+        prefixIcon: widget.prefixIcon != null
+            ? Icon(widget.prefixIcon, color: hintColor)
             : null,
         suffixIcon: widget.obscureText
             ? IconButton(
                 icon: Icon(
                   _isObscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                  color: AppColors.textHint,
+                  color: hintColor,
                 ),
                 onPressed: () {
                   setState(() {

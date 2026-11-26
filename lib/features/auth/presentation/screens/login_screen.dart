@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../shared/widgets/primary_button.dart';
-import '../../../../shared/widgets/custom_text_field.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/error_handler.dart';
 import '../../../../core/providers/notifications_provider.dart';
+import '../../../../core/theme/theme.dart';
+import '../../../../core/utils/error_handler.dart';
+import '../../../../shared/widgets/covades_animated_entry.dart';
+import '../../../../shared/widgets/custom_text_field.dart';
+import '../../../../shared/widgets/primary_button.dart';
 import '../../../citoyen/presentation/providers/citoyen_providers.dart';
 import '../providers/auth_providers.dart';
 
@@ -37,7 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // Invalidate old session caches so fresh user-scoped data is loaded
       ref.invalidate(userNotificationsProvider);
       ref.invalidate(userProfileProvider);
-      
+
       if (mounted) {
         if (redirect != null && redirect.isNotEmpty && redirect.startsWith('/')) {
           context.go(redirect);
@@ -48,33 +49,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } catch (e) {
       if (mounted) {
         final errorMsg = ErrorHandler.getErrorMessage(e);
-        final isPending = errorMsg.toLowerCase().contains('en attente de validation');
-        final isRejected = errorMsg.toLowerCase().contains('rejetée par la mairie');
+        final lowerMsg = errorMsg.toLowerCase();
+        final isPending = lowerMsg.contains('en attente de validation');
+        final isRejected = lowerMsg.contains('rejetée par la mairie');
 
         if (isPending) {
           showDialog(
             context: context,
             builder: (ctx) => AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: const Row(
                 children: [
                   Icon(Icons.hourglass_top_rounded, color: AppColors.primary, size: 28),
-                  SizedBox(width: 12),
-                  Text('Dossier en attente', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                  SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      'Dossier en attente',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                  ),
                 ],
               ),
-              content: const Text(
-                'Votre structure PME est enregistrée avec succès. Elle est actuellement en attente d\'agrément par les services de la Mairie de votre commune.\n\nDès validation municipale, vous pourrez accéder à l\'ensemble des fonctionnalités de collecte et de suivi.',
-                style: TextStyle(fontSize: 14, height: 1.5),
+              content: Text(
+                '$errorMsg\n\nVotre structure (PME ou ZTT) est bien enregistrée. Dès validation de votre agrément par la Mairie de votre commune, vous pourrez accéder à votre espace CoVaDeS.',
+                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(height: 1.45),
               ),
               actions: [
+                TextButton(
+                  onPressed: () {
+                    final phone = _phoneController.text.trim();
+                    Navigator.pop(ctx);
+                    context.push(
+                      phone.isNotEmpty
+                          ? '/verify-otp?phone=${Uri.encodeComponent(phone)}'
+                          : '/verify-otp',
+                    );
+                  },
+                  child: const Text('Vérifier OTP'),
+                ),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Compris', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(minimumSize: const Size(110, 44)),
+                  child: const Text('Compris'),
                 ),
               ],
             ),
@@ -83,26 +98,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           showDialog(
             context: context,
             builder: (ctx) => AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: const Row(
                 children: [
                   Icon(Icons.cancel_outlined, color: AppColors.error, size: 28),
-                  SizedBox(width: 12),
-                  Text('Demande refusée', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                  SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      'Demande refusée',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                  ),
                 ],
               ),
               content: Text(
                 '$errorMsg\n\nVeuillez contacter les services techniques de votre Mairie ou le support CoVaDeS pour régulariser votre dossier.',
-                style: const TextStyle(fontSize: 14, height: 1.5),
+                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(height: 1.45),
               ),
               actions: [
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.error,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    minimumSize: const Size(110, 44),
                   ),
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Fermer', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: const Text('Fermer'),
                 ),
               ],
             ),
@@ -112,7 +131,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             SnackBar(
               content: Text(errorMsg),
               backgroundColor: AppColors.error,
-              behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 4),
             ),
           );
@@ -132,10 +150,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -149,125 +168,140 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: Stack(
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 16),
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Se connecter',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Entrez votre numéro de téléphone et votre mot de passe.',
-                        style: TextStyle(
-                          fontSize: 15,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    
-                    // Champ 1: Numéro de téléphone
-                    CustomTextField(
-                      controller: _phoneController,
-                      hintText: 'Numéro de téléphone (ex: 620000000)',
-                      prefixIcon: Icons.phone_outlined,
-                      keyboardType: TextInputType.phone,
-                      validator: (val) =>
-                          val == null || val.trim().isEmpty ? 'Veuillez saisir votre numéro de téléphone' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    
-                    // Champ 2: Mot de passe
-                    CustomTextField(
-                      controller: _passwordController,
-                      hintText: 'Mot de passe',
-                      prefixIcon: Icons.lock_outline,
-                      obscureText: true,
-                      validator: (val) =>
-                          val == null || val.trim().isEmpty ? 'Veuillez saisir votre mot de passe' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Veuillez contacter le support de votre commune pour réinitialiser votre mot de passe.'),
-                            ),
-                          );
-                        },
-                        child: const Text(
-                          'Mot de passe oublié ?',
-                          style: TextStyle(
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: CovadesAnimatedEntry(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: AppColors.getPrimaryTintColor(context),
+                            borderRadius: AppRadius.lgBorder,
+                          ),
+                          child: const Icon(
+                            Icons.recycling_rounded,
                             color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
+                            size: 30,
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 32),
-                    PrimaryButton(
-                      text: 'Se connecter',
-                      isLoading: _isLoading,
-                      onPressed: _login,
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          "Vous n'avez pas de compte ? ",
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            final redirect = GoRouterState.of(context).uri.queryParameters['redirect'];
-                            if (redirect != null && redirect.isNotEmpty) {
-                              context.go('/profile_selection?redirect=${Uri.encodeComponent(redirect)}');
-                            } else {
-                              context.go('/profile_selection');
-                            }
-                          },
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      const SizedBox(height: AppSpacing.xl),
+                      Text('Se connecter', style: textTheme.displayMedium),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Accédez à votre espace CoVaDeS avec votre numéro de téléphone ou email.',
+                        style: textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.xxxl),
+
+                      // Champ 1: Numéro de téléphone ou identifiant
+                      CustomTextField(
+                        controller: _phoneController,
+                        hintText: 'Numéro de téléphone (ex: 620000000)',
+                        prefixIcon: Icons.phone_outlined,
+                        keyboardType: TextInputType.phone,
+                        validator: (val) => val == null || val.trim().isEmpty
+                            ? 'Veuillez saisir votre numéro de téléphone'
+                            : null,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+
+                      // Champ 2: Mot de passe
+                      CustomTextField(
+                        controller: _passwordController,
+                        hintText: 'Mot de passe',
+                        prefixIcon: Icons.lock_outline_rounded,
+                        obscureText: true,
+                        validator: (val) => val == null || val.trim().isEmpty
+                            ? 'Veuillez saisir votre mot de passe'
+                            : null,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          TextButton(
+                            onPressed: () {
+                              final phone = _phoneController.text.trim();
+                              context.push(
+                                phone.isNotEmpty
+                                    ? '/verify-otp?phone=${Uri.encodeComponent(phone)}'
+                                    : '/verify-otp',
+                              );
+                            },
+                            child: const Text('Vérifier un code OTP'),
                           ),
-                          child: const Text(
-                            "S'inscrire",
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.bold,
-                              decoration: TextDecoration.underline,
+                          TextButton(
+                            onPressed: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Veuillez contacter le support de votre commune pour réinitialiser votre mot de passe.',
+                                  ),
+                                ),
+                              );
+                            },
+                            child: const Text('Mot de passe oublié ?'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      PrimaryButton(
+                        text: 'Se connecter',
+                        isLoading: _isLoading,
+                        onPressed: _login,
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "Vous n'avez pas de compte ? ",
+                            style: textTheme.bodyMedium,
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              final redirect =
+                                  GoRouterState.of(context).uri.queryParameters['redirect'];
+                              if (redirect != null && redirect.isNotEmpty) {
+                                context.go(
+                                  '/profile_selection?redirect=${Uri.encodeComponent(redirect)}',
+                                );
+                              } else {
+                                context.go('/profile_selection');
+                              }
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text(
+                              "S'inscrire",
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                decoration: TextDecoration.underline,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             if (_isLoading)
               Container(
-                color: Colors.black.withValues(alpha: 0.5),
+                color: Colors.black.withValues(alpha: 0.45),
                 child: const Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
+                  child: CircularProgressIndicator(),
                 ),
               ),
           ],

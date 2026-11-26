@@ -4,10 +4,14 @@ import '../services/token_storage_service.dart';
 
 // Auth Screens
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/otp_verification_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/profile_selection_screen.dart';
 import '../../features/auth/presentation/screens/success_screen.dart';
+
+// Admin Screens
+import '../../features/admin/presentation/screens/admin_home_screen.dart';
 
 // Citoyen Screens
 import '../../features/citoyen/presentation/screens/citoyen_shell_screen.dart';
@@ -71,8 +75,9 @@ import '../../features/ztt/presentation/screens/ztt_sorting_form_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
-String _getHomeRouteForRole(String? role) {
-  final r = role?.toLowerCase() ?? 'citizen';
+String getHomeRouteForRole(String? role) {
+  final r = role?.toLowerCase().trim() ?? 'citizen';
+  if (r == 'admin') return '/admin';
   if (r == 'mairie') return '/mairie';
   if (r == 'usine' || r == 'factory') return '/usine';
   if (r == 'pme') return '/dashboard-pme';
@@ -80,44 +85,67 @@ String _getHomeRouteForRole(String? role) {
   return '/dashboard-citoyen'; // Par défaut : citoyen/citizen
 }
 
+String? calculateAuthRedirect({
+  required bool isLoggedIn,
+  required String matchedLocation,
+  required String fullUri,
+  String? role,
+  String? redirectQueryParam,
+}) {
+  final homeRoute = getHomeRouteForRole(role);
+
+  final isGoingToLogin = matchedLocation == '/login';
+  final isGoingToRegister = matchedLocation.startsWith('/register');
+  final isGoingToVerifyOtp = matchedLocation == '/verify-otp';
+  final isGoingToSplash = matchedLocation == '/splash';
+  final isGoingToProfile = matchedLocation == '/profile_selection';
+  final isGoingToQuickActions = matchedLocation == '/quick_actions';
+  final isGoingToSuccess = matchedLocation == '/success';
+
+  if (!isLoggedIn &&
+      !isGoingToLogin &&
+      !isGoingToRegister &&
+      !isGoingToVerifyOtp &&
+      !isGoingToSplash &&
+      !isGoingToProfile &&
+      !isGoingToQuickActions &&
+      !isGoingToSuccess) {
+    if (fullUri.isNotEmpty && fullUri != '/' && fullUri != '/splash') {
+      return '/login?redirect=${Uri.encodeComponent(fullUri)}';
+    }
+    return '/splash';
+  }
+
+  if (isLoggedIn &&
+      (isGoingToLogin ||
+          isGoingToRegister ||
+          isGoingToVerifyOtp ||
+          isGoingToSplash ||
+          isGoingToProfile ||
+          isGoingToSuccess ||
+          matchedLocation == '/')) {
+    if (redirectQueryParam != null &&
+        redirectQueryParam.isNotEmpty &&
+        redirectQueryParam.startsWith('/')) {
+      return redirectQueryParam;
+    }
+    return homeRoute;
+  }
+
+  return null;
+}
+
 final goRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/splash',
   redirect: (BuildContext context, GoRouterState state) {
-    final isLoggedIn = TokenStorageService.isLoggedIn;
-    final role = TokenStorageService.userRole;
-    final homeRoute = _getHomeRouteForRole(role);
-    
-    final isGoingToLogin = state.matchedLocation == '/login';
-    final isGoingToRegister = state.matchedLocation.startsWith('/register');
-    final isGoingToSplash = state.matchedLocation == '/splash';
-    final isGoingToProfile = state.matchedLocation == '/profile_selection';
-    final isGoingToQuickActions = state.matchedLocation == '/quick_actions';
-    final isGoingToSuccess = state.matchedLocation == '/success';
-
-    if (!isLoggedIn &&
-        !isGoingToLogin &&
-        !isGoingToRegister &&
-        !isGoingToSplash &&
-        !isGoingToProfile &&
-        !isGoingToQuickActions &&
-        !isGoingToSuccess) {
-      final target = state.uri.toString();
-      if (target.isNotEmpty && target != '/' && target != '/splash') {
-        return '/login?redirect=${Uri.encodeComponent(target)}';
-      }
-      return '/splash';
-    }
-    
-    if (isLoggedIn && (isGoingToLogin || isGoingToRegister || isGoingToSplash || isGoingToProfile || isGoingToSuccess || state.matchedLocation == '/')) {
-      final redirect = state.uri.queryParameters['redirect'];
-      if (redirect != null && redirect.isNotEmpty && redirect.startsWith('/')) {
-        return redirect;
-      }
-      return homeRoute;
-    }
-
-    return null;
+    return calculateAuthRedirect(
+      isLoggedIn: TokenStorageService.isLoggedIn,
+      matchedLocation: state.matchedLocation,
+      fullUri: state.uri.toString(),
+      role: TokenStorageService.userRole,
+      redirectQueryParam: state.uri.queryParameters['redirect'],
+    );
   },
   routes: [
     GoRoute(
@@ -393,7 +421,18 @@ final goRouter = GoRouter(
     ),
     GoRoute(
       path: '/main',
-      redirect: (context, state) => _getHomeRouteForRole(TokenStorageService.userRole),
+      redirect: (context, state) => getHomeRouteForRole(TokenStorageService.userRole),
+    ),
+    GoRoute(
+      path: '/admin',
+      builder: (context, state) => const AdminHomeScreen(),
+    ),
+    GoRoute(
+      path: '/verify-otp',
+      builder: (context, state) {
+        final phone = state.uri.queryParameters['phone'] ?? '';
+        return OtpVerificationScreen(initialPhone: phone);
+      },
     ),
     GoRoute(
       path: '/success',

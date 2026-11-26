@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/theme/theme.dart';
 
@@ -25,6 +26,7 @@ class _CovadesAnimatedEntryState extends State<CovadesAnimatedEntry>
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<Offset> _offset;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -44,7 +46,7 @@ class _CovadesAnimatedEntryState extends State<CovadesAnimatedEntry>
     if (delayMs == 0) {
       _controller.forward();
     } else {
-      Future<void>.delayed(Duration(milliseconds: delayMs), () {
+      _delayTimer = Timer(Duration(milliseconds: delayMs), () {
         if (mounted) {
           _controller.forward();
         }
@@ -54,6 +56,7 @@ class _CovadesAnimatedEntryState extends State<CovadesAnimatedEntry>
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
