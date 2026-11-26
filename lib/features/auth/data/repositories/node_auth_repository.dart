@@ -77,8 +77,8 @@ class NodeAuthRepository implements AuthRepository {
 
     final response = await _apiClient.post('/api/auth/register', data: payload);
     if (response.data['success'] == true) {
-      if (role == 'pme') {
-        // PMEs require Mairie validation before active login
+      if (role == 'pme' || role == 'ztt') {
+        // PMEs and ZTTs require Mairie validation before active login
         return null;
       }
       try {

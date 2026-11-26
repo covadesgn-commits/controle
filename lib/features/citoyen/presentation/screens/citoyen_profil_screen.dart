@@ -296,46 +296,34 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
         backgroundColor: AppColors.getSurfaceColor(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Thème de l\'application', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RadioListTile<ThemeMode>(
-              value: ThemeMode.light,
-              groupValue: currentMode,
-              title: const Text('Mode Clair'),
-              activeColor: AppColors.primary,
-              onChanged: (mode) {
-                if (mode != null) {
-                  ref.read(themeModeProvider.notifier).setThemeMode(mode);
-                  Navigator.pop(ctx);
-                }
-              },
-            ),
-            RadioListTile<ThemeMode>(
-              value: ThemeMode.dark,
-              groupValue: currentMode,
-              title: const Text('Mode Sombre'),
-              activeColor: AppColors.primary,
-              onChanged: (mode) {
-                if (mode != null) {
-                  ref.read(themeModeProvider.notifier).setThemeMode(mode);
-                  Navigator.pop(ctx);
-                }
-              },
-            ),
-            RadioListTile<ThemeMode>(
-              value: ThemeMode.system,
-              groupValue: currentMode,
-              title: const Text('Système (Automatique)'),
-              activeColor: AppColors.primary,
-              onChanged: (mode) {
-                if (mode != null) {
-                  ref.read(themeModeProvider.notifier).setThemeMode(mode);
-                  Navigator.pop(ctx);
-                }
-              },
-            ),
-          ],
+        content: RadioGroup<ThemeMode>(
+          groupValue: currentMode,
+          onChanged: (mode) {
+            if (mode != null) {
+              ref.read(themeModeProvider.notifier).setThemeMode(mode);
+              Navigator.pop(ctx);
+            }
+          },
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RadioListTile<ThemeMode>(
+                value: ThemeMode.light,
+                title: Text('Mode Clair'),
+                activeColor: AppColors.primary,
+              ),
+              RadioListTile<ThemeMode>(
+                value: ThemeMode.dark,
+                title: Text('Mode Sombre'),
+                activeColor: AppColors.primary,
+              ),
+              RadioListTile<ThemeMode>(
+                value: ThemeMode.system,
+                title: Text('Système (Automatique)'),
+                activeColor: AppColors.primary,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -348,34 +336,29 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
         backgroundColor: AppColors.getSurfaceColor(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Langue / Language', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RadioListTile<String>(
-              value: 'fr',
-              groupValue: currentLocale.languageCode,
-              title: const Text('Français (Guinée) 🇬🇳'),
-              activeColor: AppColors.primary,
-              onChanged: (code) {
-                if (code != null) {
-                  ref.read(localeProvider.notifier).setLocale(code);
-                  Navigator.pop(ctx);
-                }
-              },
-            ),
-            RadioListTile<String>(
-              value: 'en',
-              groupValue: currentLocale.languageCode,
-              title: const Text('English 🇬🇧'),
-              activeColor: AppColors.primary,
-              onChanged: (code) {
-                if (code != null) {
-                  ref.read(localeProvider.notifier).setLocale(code);
-                  Navigator.pop(ctx);
-                }
-              },
-            ),
-          ],
+        content: RadioGroup<String>(
+          groupValue: currentLocale.languageCode,
+          onChanged: (code) {
+            if (code != null) {
+              ref.read(localeProvider.notifier).setLocale(code);
+              Navigator.pop(ctx);
+            }
+          },
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RadioListTile<String>(
+                value: 'fr',
+                title: Text('Français (Guinée) 🇬🇳'),
+                activeColor: AppColors.primary,
+              ),
+              RadioListTile<String>(
+                value: 'en',
+                title: Text('English 🇬🇧'),
+                activeColor: AppColors.primary,
+              ),
+            ],
+          ),
         ),
       ),
     );

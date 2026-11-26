@@ -189,7 +189,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (mounted) {
         _clearFields();
 
-        if (widget.role == 'pme') {
+        if (widget.role == 'pme' || widget.role == 'ztt') {
+          final isPme = widget.role == 'pme';
+          final structureLabel = isPme ? 'PME' : 'Zone de Transit (ZTT)';
           await showDialog(
             context: context,
             barrierDismissible: false,
@@ -199,11 +201,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 children: [
                   Icon(Icons.check_circle_rounded, color: Colors.green),
                   SizedBox(width: 8),
-                  Text('Demande transmise !', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Expanded(
+                    child: Text('Demande transmise !', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  ),
                 ],
               ),
               content: Text(
-                'Votre dossier d\'inscription PME a été transmis avec succès à la Mairie de $_selectedCommune.\n\nVotre compte reste en attente de validation par les services municipaux. Vous pourrez vous connecter dès validation de votre agrément.',
+                'Votre dossier d\'inscription $structureLabel a été transmis avec succès à la Mairie de $_selectedCommune.\n\nVotre compte reste en attente de validation par les services municipaux. Vous pourrez vous connecter dès validation de votre agrément.',
                 style: const TextStyle(fontSize: 14, height: 1.4),
               ),
               actions: [

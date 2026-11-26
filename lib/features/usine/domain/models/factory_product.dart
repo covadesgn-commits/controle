@@ -7,10 +7,14 @@ class FactoryProduct {
   final int stock;
   final String category;
   final String? imageUrl;
+  final bool isPublished;
+  final bool? _isAvailable;
   final bool isOnPromo;
   final double promoDiscount;
   final double promoPrice;
   final DateTime? createdat;
+
+  bool get isAvailable => _isAvailable ?? (stock > 0);
 
   FactoryProduct({
     required this.id,
@@ -21,11 +25,13 @@ class FactoryProduct {
     required this.stock,
     required this.category,
     this.imageUrl,
+    this.isPublished = true,
+    bool? isAvailable,
     this.isOnPromo = false,
     this.promoDiscount = 0.0,
     this.promoPrice = 0.0,
     this.createdat,
-  });
+  }) : _isAvailable = isAvailable;
 
   /// Returns effective price (promotional price if active, otherwise standard price)
   double get effectivePrice {
@@ -48,7 +54,10 @@ class FactoryProduct {
       factoryId = (json['factory_id'] ?? json['factoryId'] ?? '').toString();
     }
 
+    final stock = (json['stock'] as num?)?.toInt() ?? 0;
     final dateStr = (json['createdAt'] ?? json['createdat'])?.toString();
+    final publishedRaw = json['isPublished'] ?? json['ispublished'];
+    final availableRaw = json['isAvailable'] ?? json['isavailable'];
     final isPromo = (json['isOnPromo'] ?? json['is_on_promo'] ?? false) == true;
     final discount = (json['promoDiscount'] ?? json['promo_discount'] as num?)?.toDouble() ?? 0.0;
     final pPrice = (json['promoPrice'] ?? json['promo_price'] as num?)?.toDouble() ?? 0.0;
@@ -59,9 +68,11 @@ class FactoryProduct {
       name: (json['name'] ?? '').toString(),
       description: (json['description'] ?? '').toString(),
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
-      stock: (json['stock'] as num?)?.toInt() ?? 0,
+      stock: stock,
       category: (json['category'] ?? 'outil').toString(),
       imageUrl: (json['images'] as List?)?.isNotEmpty == true ? (json['images'] as List).first.toString() : null,
+      isPublished: publishedRaw is bool ? publishedRaw : true,
+      isAvailable: availableRaw is bool ? availableRaw : null,
       isOnPromo: isPromo,
       promoDiscount: discount,
       promoPrice: pPrice,
@@ -82,8 +93,8 @@ class FactoryProduct {
       'stock': stock,
       'category': category,
       'images': imageUrl != null ? [imageUrl] : [],
-      'ispublished': true,
-      'isavailable': stock > 0,
+      'isPublished': isPublished,
+      'isAvailable': isAvailable,
       'currency': 'GNF',
       'isOnPromo': isOnPromo,
       'promoDiscount': promoDiscount,

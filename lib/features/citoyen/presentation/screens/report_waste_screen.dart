@@ -37,7 +37,7 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
 
   final ImagePicker _picker = ImagePicker();
 
-  final List<String> _categories = ['plastique', 'verre', 'papier', 'organique', 'electronique'];
+  final List<String> _categories = ['plastique', 'verre', 'papier', 'organique', 'électronique'];
   final List<String> _sizes = ['petit', 'moyen', 'grand', 'très_grand'];
   final List<String> _priorities = ['faible', 'moyenne', 'haute', 'urgente'];
 
@@ -51,6 +51,7 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
         return 'Papier / Carton';
       case 'organique':
         return 'Organique';
+      case 'électronique':
       case 'electronique':
         return 'Électronique';
       default:
@@ -68,6 +69,7 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
         return Icons.article_outlined;
       case 'organique':
         return Icons.eco_outlined;
+      case 'électronique':
       case 'electronique':
         return Icons.devices_other_outlined;
       default:

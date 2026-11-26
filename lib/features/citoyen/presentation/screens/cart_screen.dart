@@ -362,7 +362,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           children: [
                             Expanded(
                               child: DropdownButtonFormField<String>(
-                                value: _selectedCity,
+                                initialValue: _selectedCity,
                                 isExpanded: true,
                                 decoration: const InputDecoration(
                                   labelText: 'Ville',
@@ -387,7 +387,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: DropdownButtonFormField<String>(
-                                value: _selectedCommune,
+                                initialValue: _selectedCommune,
                                 isExpanded: true,
                                 decoration: const InputDecoration(
                                   labelText: 'Commune',
@@ -459,57 +459,61 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.getBorderColor(context)),
                     ),
-                    child: Column(
-                      children: [
-                        RadioListTile<String>(
-                          value: 'orange_money',
-                          groupValue: _selectedPaymentMethod,
-                          activeColor: AppColors.primary,
-                          title: const Row(
-                            children: [
-                              Icon(Icons.phone_android, color: Color(0xFFFF6600), size: 22),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text('Orange Money Guinée', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis),
-                              ),
-                            ],
+                    child: RadioGroup<String>(
+                      groupValue: _selectedPaymentMethod,
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() => _selectedPaymentMethod = val);
+                        }
+                      },
+                      child: Column(
+                        children: [
+                          RadioListTile<String>(
+                            value: 'orange_money',
+                            activeColor: AppColors.primary,
+                            title: const Row(
+                              children: [
+                                Icon(Icons.phone_android, color: Color(0xFFFF6600), size: 22),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text('Orange Money Guinée', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis),
+                                ),
+                              ],
+                            ),
+                            subtitle: const Text('Paiement sécurisé instantané', style: TextStyle(fontSize: 12)),
                           ),
-                          subtitle: const Text('Paiement sécurisé instantané', style: TextStyle(fontSize: 12)),
-                          onChanged: (val) => setState(() => _selectedPaymentMethod = val!),
-                        ),
-                        if (_selectedPaymentMethod == 'orange_money')
-                          Padding(
-                            padding: const EdgeInsets.only(left: 20, right: 20, bottom: 14),
-                            child: TextFormField(
-                              controller: _omPhoneController,
-                              keyboardType: TextInputType.phone,
-                              decoration: InputDecoration(
-                                labelText: 'Numéro Orange Money',
-                                hintText: '62X XX XX XX',
-                                prefixIcon: const Icon(Icons.payment, size: 18, color: Color(0xFFFF6600)),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          if (_selectedPaymentMethod == 'orange_money')
+                            Padding(
+                              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 14),
+                              child: TextFormField(
+                                controller: _omPhoneController,
+                                keyboardType: TextInputType.phone,
+                                decoration: InputDecoration(
+                                  labelText: 'Numéro Orange Money',
+                                  hintText: '62X XX XX XX',
+                                  prefixIcon: const Icon(Icons.payment, size: 18, color: Color(0xFFFF6600)),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                ),
                               ),
                             ),
+                          const Divider(height: 1),
+                          RadioListTile<String>(
+                            value: 'cash_on_delivery',
+                            activeColor: AppColors.primary,
+                            title: const Row(
+                              children: [
+                                Icon(Icons.payments_outlined, color: AppColors.primary, size: 22),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text('Paiement à la livraison', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis),
+                                ),
+                              ],
+                            ),
+                            subtitle: const Text('Règlement en espèces à réception des articles', style: TextStyle(fontSize: 12)),
                           ),
-                        const Divider(height: 1),
-                        RadioListTile<String>(
-                          value: 'cash_on_delivery',
-                          groupValue: _selectedPaymentMethod,
-                          activeColor: AppColors.primary,
-                          title: const Row(
-                            children: [
-                              Icon(Icons.payments_outlined, color: AppColors.primary, size: 22),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text('Paiement à la livraison', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14), overflow: TextOverflow.ellipsis),
-                              ),
-                            ],
-                          ),
-                          subtitle: const Text('Règlement en espèces à réception des articles', style: TextStyle(fontSize: 12)),
-                          onChanged: (val) => setState(() => _selectedPaymentMethod = val!),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 

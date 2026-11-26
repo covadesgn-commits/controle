@@ -77,6 +77,51 @@ void main() {
       final exported = product.toJson();
       expect(exported['isOnPromo'], isTrue);
       expect(exported['promoPrice'], 36000.0);
+      expect(exported['isPublished'], isTrue);
+      expect(exported['isAvailable'], isTrue);
+      expect(exported.containsKey('ispublished'), isFalse);
+      expect(exported.containsKey('isavailable'), isFalse);
+    });
+
+    test('toJson uses camelCase isPublished/isAvailable and fromJson keeps snake/lowercase compatibility', () {
+      final legacyJson = {
+        '_id': 'p100',
+        'factory': {'_id': 'f99'},
+        'name': 'Pavé Éco',
+        'description': 'Test compatibilité',
+        'price': 25000.0,
+        'stock': 0,
+        'category': 'briques',
+        'ispublished': false,
+        'isavailable': false,
+      };
+
+      final legacyProduct = FactoryProduct.fromJson(legacyJson);
+      expect(legacyProduct.factoryId, 'f99');
+      expect(legacyProduct.isPublished, isFalse);
+      expect(legacyProduct.isAvailable, isFalse);
+
+      final legacyExport = legacyProduct.toJson();
+      expect(legacyExport['isPublished'], isFalse);
+      expect(legacyExport['isAvailable'], isFalse);
+      expect(legacyExport.containsKey('ispublished'), isFalse);
+      expect(legacyExport.containsKey('isavailable'), isFalse);
+
+      final camelProduct = FactoryProduct.fromJson({
+        '_id': 'p101',
+        'factoryId': 'f100',
+        'name': 'Bac Tri',
+        'description': 'Test camelCase',
+        'price': 35000.0,
+        'stock': 4,
+        'category': 'outil',
+        'isPublished': true,
+        'isAvailable': true,
+      });
+      expect(camelProduct.isPublished, isTrue);
+      expect(camelProduct.isAvailable, isTrue);
+      expect(camelProduct.toJson()['isPublished'], isTrue);
+      expect(camelProduct.toJson()['isAvailable'], isTrue);
     });
   });
 

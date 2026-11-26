@@ -546,7 +546,7 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
                   
                   // Liste déroulante Ville
                   DropdownButtonFormField<String>(
-                    value: _selectedCity,
+                    initialValue: _selectedCity,
                     decoration: InputDecoration(
                       labelText: 'Ville *',
                       prefixIcon: const Icon(Icons.location_city_outlined, color: AppColors.primary),
@@ -572,7 +572,7 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
 
                   // Liste déroulante Commune correspondante
                   DropdownButtonFormField<String>(
-                    value: _selectedCommune.isNotEmpty && availableCommunes.contains(_selectedCommune)
+                    initialValue: _selectedCommune.isNotEmpty && availableCommunes.contains(_selectedCommune)
                         ? _selectedCommune
                         : (availableCommunes.isNotEmpty ? availableCommunes.first : null),
                     decoration: InputDecoration(

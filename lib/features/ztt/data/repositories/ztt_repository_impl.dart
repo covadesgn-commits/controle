@@ -5,9 +5,59 @@ import '../../domain/models/factory_model.dart';
 import '../../domain/repositories/ztt_repository.dart';
 
 class ZttRepositoryImpl implements IZttRepository {
-  final ApiClient _apiClient = ApiClient();
+  final ApiClient _apiClient;
 
-  ZttRepositoryImpl([dynamic _]);
+  ZttRepositoryImpl([dynamic client])
+      : _apiClient = client is ApiClient ? client : ApiClient();
+
+  /// Maps a single entry JSON returned by `GET /api/ztt/entries` to [ZttReport].
+  static ZttReport mapEntryToReport(Map<String, dynamic> json) {
+    final detailsJson = json['sortedMaterials'] as List? ?? [];
+    final selections = detailsJson.map((d) {
+      final item = d is Map ? d : const <String, dynamic>{};
+      return WasteTypeSelection(
+        type: item['material']?.toString() ?? 'Inconnu',
+        weight: (item['quantity'] as num?)?.toDouble() ?? 0.0,
+      );
+    }).toList();
+
+    final rawLocName = json['locationName']?.toString().trim();
+    final rawNotes = json['notes']?.toString().trim();
+    final locationName = (rawLocName != null && rawLocName.isNotEmpty)
+        ? rawLocName
+        : ((rawNotes != null && rawNotes.isNotEmpty) ? rawNotes : 'Zone de Transit');
+
+    String factoryId = '';
+    String factoryName = 'En attente';
+    final targetFactory = json['targetFactory'];
+    if (targetFactory is Map) {
+      factoryId = (targetFactory['_id'] ?? targetFactory['id'] ?? '').toString();
+      final factoryInfo = targetFactory['factoryInfo'] as Map?;
+      final resolvedName = (factoryInfo?['factoryName'] ?? targetFactory['name'])?.toString().trim();
+      if (resolvedName != null && resolvedName.isNotEmpty) {
+        factoryName = resolvedName;
+      }
+    } else if (targetFactory != null) {
+      factoryId = targetFactory.toString();
+    }
+
+    final rawZtt = json['ztt'];
+    final zttId = rawZtt is Map
+        ? (rawZtt['_id'] ?? rawZtt['id'] ?? '').toString()
+        : (rawZtt ?? '').toString();
+
+    return ZttReport(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      date: DateTime.tryParse((json['receivedDate'] ?? json['createdAt'])?.toString() ?? '') ?? DateTime.now(),
+      totalWeight: (json['receivedWeight'] as num?)?.toDouble() ?? 0.0,
+      selections: selections,
+      locationName: locationName,
+      location: const LatLng(0, 0),
+      factoryId: factoryId,
+      factoryName: factoryName,
+      zttId: zttId,
+    );
+  }
 
   @override
   Future<List<ZttReport>> getHistory() async {
@@ -15,25 +65,9 @@ class ZttRepositoryImpl implements IZttRepository {
       final response = await _apiClient.get('/api/ztt/entries');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
-        return list.map((json) {
-          final detailsJson = json['sortedMaterials'] as List? ?? [];
-          final selections = detailsJson.map((d) => WasteTypeSelection(
-            type: d['material']?.toString() ?? 'Inconnu',
-            weight: (d['quantity'] as num?)?.toDouble() ?? 0.0,
-          )).toList();
-
-          return ZttReport(
-            id: (json['_id'] ?? json['id'] ?? '').toString(),
-            date: DateTime.tryParse(json['receivedDate']?.toString() ?? '') ?? DateTime.now(),
-            totalWeight: (json['receivedWeight'] as num?)?.toDouble() ?? 0.0,
-            selections: selections,
-            locationName: json['notes']?.toString() ?? 'Zone de Transit',
-            location: const LatLng(0, 0),
-            factoryId: '',
-            factoryName: 'En attente',
-            zttId: (json['ztt'] ?? '').toString(),
-          );
-        }).toList();
+        return list
+            .map((json) => mapEntryToReport(Map<String, dynamic>.from(json as Map)))
+            .toList();
       }
     } catch (_) {}
     return [];
