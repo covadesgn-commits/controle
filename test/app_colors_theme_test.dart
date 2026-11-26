@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mobile/core/theme/app_colors.dart';
-import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/core/theme/theme.dart';
+import 'package:mobile/shared/widgets/covades_animated_entry.dart';
+import 'package:mobile/shared/widgets/covades_search_bar.dart';
+import 'package:mobile/shared/widgets/covades_state_view.dart';
+import 'package:mobile/shared/widgets/covades_status_badge.dart';
 
 void main() {
   group('Phase 1: Foundations, Design System & Theme Tests', () {
@@ -60,6 +63,74 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('Centralized theme tokens AppSpacing, AppRadius and AppMotion expose consistent values', () {
+      expect(AppSpacing.lg, 16.0);
+      expect(AppRadius.lg, 16.0);
+      expect(AppRadius.pill, 999.0);
+      expect(AppMotion.normal.inMilliseconds, 260);
+    });
+
+    testWidgets('Shared CovadesStatusBadge, StateViews, SearchBar and AnimatedEntry render cleanly',
+        (WidgetTester tester) async {
+      bool retried = false;
+      bool filterTapped = false;
+      final searchCtrl = TextEditingController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  CovadesSearchBar(
+                    controller: searchCtrl,
+                    hintText: 'Rechercher un produit',
+                    onFilterTap: () => filterTapped = true,
+                  ),
+                  const CovadesStatusBadge(status: 'reçu'),
+                  const CovadesStatusBadge(status: 'livrée_ztt'),
+                  const CovadesStatusBadge(status: 'récupéré_usine'),
+                  const CovadesStatusBadge(status: 'rejetée'),
+                  CovadesAnimatedEntry(
+                    child: CovadesEmptyView(
+                      icon: Icons.recycling_rounded,
+                      title: 'Aucun signalement',
+                      message: 'Votre historique est vide pour le moment.',
+                      actionLabel: 'Signaler',
+                      onAction: () {},
+                    ),
+                  ),
+                  CovadesErrorView(
+                    message: 'Erreur réseau',
+                    onRetry: () => retried = true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('En attente'), findsOneWidget);
+      expect(find.text('Valorisation'), findsOneWidget);
+      expect(find.text('Validé'), findsOneWidget);
+      expect(find.text('Annulé'), findsOneWidget);
+      expect(find.text('Aucun signalement'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      expect(filterTapped, isTrue);
+
+      await tester.ensureVisible(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Réessayer'));
+      expect(retried, isTrue);
+
+      searchCtrl.dispose();
     });
   });
 }

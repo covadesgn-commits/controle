@@ -162,16 +162,16 @@ class _MairieMapScreenState extends ConsumerState<MairieMapScreen> {
         case 'haute':
           return AppColors.error;
         case 'moyenne':
-          return Colors.orange;
+          return AppColors.warning;
         case 'faible':
           return AppColors.success;
         default:
           return AppColors.primary;
       }
     } else if (marker.type == MarkerType.pme) {
-      return Colors.blue;
+      return AppColors.primaryDark;
     } else {
-      return Colors.purple;
+      return AppColors.warning;
     }
   }
 
@@ -225,7 +225,7 @@ class _MairieMapScreenState extends ConsumerState<MairieMapScreen> {
                         height: 40,
                         child: const Icon(
                           Icons.my_location,
-                          color: Colors.blue,
+                          color: AppColors.primary,
                           size: 24,
                         ),
                       ),

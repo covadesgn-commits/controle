@@ -354,11 +354,11 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
               height: 30,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.blue.shade600,
+                  color: AppColors.primary,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2.5),
                   boxShadow: [
-                    BoxShadow(color: Colors.blue.withValues(alpha: 0.4), blurRadius: 6),
+                    BoxShadow(color: AppColors.primary.withValues(alpha: 0.25), blurRadius: 6),
                   ],
                 ),
               ),
