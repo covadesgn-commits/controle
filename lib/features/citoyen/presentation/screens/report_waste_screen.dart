@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/providers/location_provider.dart';
+import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../data/repositories/citoyen_repository.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../widgets/voice_note_recorder.dart';
 
 class ReportWasteScreen extends ConsumerStatefulWidget {
@@ -254,17 +254,13 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
-        title: const Text('Signaler un déchet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-        backgroundColor: AppColors.getBackgroundColor(context),
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        centerTitle: true,
+        title: const Text('Signaler un déchet'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.lg),
         child: Form(
           key: _formKey,
           child: Column(
@@ -272,35 +268,31 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
             children: [
               // AI Intelligence Badge / Card
               Container(
-                margin: const EdgeInsets.only(bottom: 20),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
-                ),
+                margin: const EdgeInsets.only(bottom: AppSpacing.xl),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+                decoration: AppDecorations.primaryTintedCard(context, radius: AppRadius.lg),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppColors.getPrimaryTintColor(context),
+                        borderRadius: AppRadius.mdBorder,
                       ),
                       child: const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Remplissage intelligent',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
+                            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                           ),
                           Text(
                             'Analyse automatique par IA (Bientôt disponible)',
-                            style: TextStyle(fontSize: 12, color: AppColors.getTextSecondaryColor(context)),
+                            style: textTheme.bodySmall,
                           ),
                         ],
                       ),
@@ -513,7 +505,7 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Volume estimé', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                    Text('Volume estimé', style: textTheme.labelLarge),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -543,7 +535,7 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 16),
-                    const Text('Niveau d\'urgence', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                    Text('Niveau d\'urgence', style: textTheme.labelLarge),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -755,20 +747,10 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
     required IconData icon,
     required Widget child,
   }) {
+    final textTheme = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.getSurfaceColor(context),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.getBorderColor(context)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: AppDecorations.surfaceCard(context, radius: AppRadius.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -777,37 +759,30 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.getPrimaryTintColor(context),
+                  borderRadius: AppRadius.mdBorder,
                 ),
                 child: Icon(icon, color: AppColors.primary, size: 18),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.getTextSecondaryColor(context),
-                      ),
+                      style: textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           child,
         ],
       ),

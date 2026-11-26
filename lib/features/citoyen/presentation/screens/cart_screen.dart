@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/constants/guinea_geography.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/theme.dart';
+import '../../../../shared/widgets/covades_state_view.dart';
 import '../../data/repositories/citoyen_repository.dart';
 import '../providers/cart_provider.dart';
 import '../providers/citoyen_providers.dart';
@@ -269,52 +270,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         ],
       ),
       body: cart.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.remove_shopping_cart_outlined, size: 64, color: AppColors.primary),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Votre panier est vide',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.getTextPrimaryColor(context),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Découvrez nos pavés, briques et produits valorisés issus du recyclage local.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.getTextSecondaryColor(context),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton.icon(
-                      onPressed: () => context.pop(),
-                      icon: const Icon(Icons.storefront_outlined, color: Colors.white),
-                      label: const Text('Explorer la marketplace', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          ? CovadesEmptyView(
+              icon: Icons.remove_shopping_cart_outlined,
+              title: 'Votre panier est vide',
+              message:
+                  'Découvrez nos pavés, briques et produits valorisés issus du recyclage local.',
+              actionLabel: 'Explorer la marketplace',
+              onAction: () => context.pop(),
             )
           : Form(
               key: _formKey,

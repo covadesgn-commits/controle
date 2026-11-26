@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
-import '../providers/citoyen_providers.dart';
+import '../../../../core/constants/guinea_geography.dart';
+import '../../../../core/providers/locale_provider.dart';
+import '../../../../core/providers/theme_provider.dart';
+import '../../../../core/theme/theme.dart';
+import '../../../../core/utils/error_handler.dart';
+import '../../../../shared/widgets/covades_animated_entry.dart';
+import '../../../../shared/widgets/covades_state_view.dart';
+import '../../../../shared/widgets/covades_status_badge.dart';
 import '../../../abonnements/data/models/abonnement_model.dart';
 import '../../../abonnements/domain/repositories/abonnement_repository.dart';
 import '../../../abonnements/presentation/providers/abonnement_providers.dart';
-import 'package:flutter/services.dart';
-import '../../../../core/providers/theme_provider.dart';
-import '../../../../core/providers/locale_provider.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../data/repositories/citoyen_repository.dart';
+import '../providers/citoyen_providers.dart';
 
 class CitoyenProfilScreen extends ConsumerStatefulWidget {
   const CitoyenProfilScreen({super.key});
@@ -472,6 +478,261 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
     );
   }
 
+  void _showEditProfileDialog(Map<String, dynamic>? profile) {
+    final formKey = GlobalKey<FormState>();
+    final nameCtrl = TextEditingController(text: (profile?['name'] ?? '').toString());
+    final emailCtrl = TextEditingController(text: (profile?['email'] ?? '').toString());
+    final quartierCtrl = TextEditingController(
+      text: (profile?['quartier'] ?? profile?['location_quartier'] ?? '').toString(),
+    );
+    final addressCtrl = TextEditingController(
+      text: (profile?['address'] ?? profile?['location_address'] ?? '').toString(),
+    );
+
+    final rawCity = (profile?['city'] ?? 'Conakry').toString();
+    String selectedCity = GuineaGeography.cities.contains(rawCity) ? rawCity : 'Conakry';
+    final rawCommune = (profile?['commune'] ?? profile?['location_commune'] ?? '').toString();
+    final initialCommunes = GuineaGeography.getCommunesForCity(selectedCity);
+    String selectedCommune = initialCommunes.contains(rawCommune)
+        ? rawCommune
+        : (initialCommunes.isNotEmpty ? initialCommunes.first : 'Kaloum');
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) {
+          final availableCommunes = GuineaGeography.getCommunesForCity(selectedCity);
+          return Padding(
+            padding: EdgeInsets.only(
+              left: AppSpacing.xxl,
+              right: AppSpacing.xxl,
+              top: AppSpacing.xxl,
+              bottom: MediaQuery.of(modalCtx).viewInsets.bottom + AppSpacing.xxl,
+            ),
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Modifier mon profil', style: Theme.of(modalCtx).textTheme.titleLarge),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextFormField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(labelText: 'Nom complet *'),
+                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Nom requis' : null,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(labelText: 'Email'),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedCity,
+                      decoration: const InputDecoration(labelText: 'Ville'),
+                      items: GuineaGeography.cities
+                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) {
+                          setModalState(() {
+                            selectedCity = v;
+                            final list = GuineaGeography.getCommunesForCity(v);
+                            if (list.isNotEmpty) selectedCommune = list.first;
+                          });
+                        }
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    DropdownButtonFormField<String>(
+                      initialValue: availableCommunes.contains(selectedCommune)
+                          ? selectedCommune
+                          : (availableCommunes.isNotEmpty ? availableCommunes.first : null),
+                      decoration: const InputDecoration(labelText: 'Commune'),
+                      items: availableCommunes
+                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setModalState(() => selectedCommune = v);
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: quartierCtrl,
+                      decoration: const InputDecoration(labelText: 'Quartier'),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: addressCtrl,
+                      decoration: const InputDecoration(labelText: 'Adresse / Repère'),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    ElevatedButton(
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              if (!formKey.currentState!.validate()) return;
+                              setModalState(() => isSaving = true);
+                              try {
+                                await ref.read(citoyenRepositoryProvider).updateProfile(
+                                      name: nameCtrl.text.trim(),
+                                      email: emailCtrl.text.trim(),
+                                      location: {
+                                        'city': selectedCity,
+                                        'commune': selectedCommune,
+                                        'quartier': quartierCtrl.text.trim(),
+                                        'address': addressCtrl.text.trim(),
+                                      },
+                                    );
+                                ref.invalidate(userProfileProvider);
+                                if (modalCtx.mounted) Navigator.pop(modalCtx);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Profil mis à jour avec succès.'),
+                                      backgroundColor: AppColors.primary,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(ErrorHandler.getErrorMessage(e)),
+                                      backgroundColor: AppColors.error,
+                                    ),
+                                  );
+                                }
+                              } finally {
+                                if (modalCtx.mounted) setModalState(() => isSaving = false);
+                              }
+                            },
+                      child: isSaving
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(color: AppColors.white, strokeWidth: 2),
+                            )
+                          : const Text('Enregistrer'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showChangePasswordDialog() {
+    final formKey = GlobalKey<FormState>();
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: AppSpacing.xxl,
+            right: AppSpacing.xxl,
+            top: AppSpacing.xxl,
+            bottom: MediaQuery.of(modalCtx).viewInsets.bottom + AppSpacing.xxl,
+          ),
+          child: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Changer mon mot de passe', style: Theme.of(modalCtx).textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.lg),
+                  TextFormField(
+                    controller: currentCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Mot de passe actuel *'),
+                    validator: (v) => (v == null || v.isEmpty) ? 'Champ requis' : null,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: newCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Nouveau mot de passe *'),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return 'Champ requis';
+                      if (v.length < 6) return 'Au moins 6 caractères requis';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: confirmCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Confirmer le mot de passe *'),
+                    validator: (v) =>
+                        v != newCtrl.text ? 'Les mots de passe ne correspondent pas' : null,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  ElevatedButton(
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            if (!formKey.currentState!.validate()) return;
+                            setModalState(() => isSaving = true);
+                            try {
+                              final msg = await ref.read(citoyenRepositoryProvider).changePassword(
+                                    currentPassword: currentCtrl.text,
+                                    newPassword: newCtrl.text,
+                                  );
+                              if (modalCtx.mounted) Navigator.pop(modalCtx);
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(msg),
+                                    backgroundColor: AppColors.primary,
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(ErrorHandler.getErrorMessage(e)),
+                                    backgroundColor: AppColors.error,
+                                  ),
+                                );
+                              }
+                            } finally {
+                              if (modalCtx.mounted) setModalState(() => isSaving = false);
+                            }
+                          },
+                    child: isSaving
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(color: AppColors.white, strokeWidth: 2),
+                          )
+                        : const Text('Mettre à jour'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final userProfileAsync = ref.watch(userProfileProvider);
@@ -496,111 +757,82 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
         final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
 
         return Scaffold(
-          backgroundColor: AppColors.getBackgroundColor(context),
           appBar: AppBar(
-            title: const Text('Mon Profil', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-            backgroundColor: AppColors.getBackgroundColor(context),
-            foregroundColor: AppColors.textPrimary,
-            elevation: 0,
+            title: const Text('Mon Profil'),
           ),
           body: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // User Card
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-                  decoration: BoxDecoration(
-                    color: AppColors.getSurfaceColor(context),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 15,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              initial,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 30,
-                                fontWeight: FontWeight.bold,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+            child: CovadesAnimatedEntry(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // User Card
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.xxl),
+                    decoration: AppDecorations.surfaceCard(context, radius: AppRadius.xxl),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 72,
+                              height: 72,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                initial,
+                                style: const TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 20),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
+                            const SizedBox(width: AppSpacing.xl),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name,
+                                    style: Theme.of(context).textTheme.titleLarge,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(20),
+                                  const SizedBox(height: 6),
+                                  const CovadesStatusBadge(
+                                    status: 'active',
+                                    customLabel: 'Compte Citoyen',
+                                    compact: true,
                                   ),
-                                  child: const Text(
-                                    'Compte Citoyen',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 32),
-                      const Divider(height: 1),
-                      const SizedBox(height: 32),
-                      _buildProfileDetailRow(context, Icons.phone_android_rounded, phone, label: "Contact"),
-                      const SizedBox(height: 18),
-                      _buildProfileDetailRow(context, Icons.location_on_outlined, locationDisplay, label: "Localisation"),
-                    ],
+                            IconButton(
+                              tooltip: 'Modifier le profil',
+                              onPressed: () => _showEditProfileDialog(profile),
+                              icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
+                        const Divider(height: 1),
+                        const SizedBox(height: AppSpacing.xxl),
+                        _buildProfileDetailRow(context, Icons.phone_android_rounded, phone, label: 'Contact'),
+                        const SizedBox(height: AppSpacing.lg),
+                        _buildProfileDetailRow(context, Icons.location_on_outlined, locationDisplay, label: 'Localisation'),
+                      ],
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 32),
-                
-                // Stats Section
-                const Text(
-                  'Mes Statistiques',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
+                  const SizedBox(height: AppSpacing.xxl),
+
+                  // Stats Section
+                  Text('Mes Statistiques', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -637,29 +869,37 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
 
                 _buildSubscriptionSection(context, activeAbonnementAsync),
 
-                const SizedBox(height: 32),
-                const Text(
-                  'Engagement CoVaDeS',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.xxl),
+                Text('Compte & Sécurité', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.md),
                 Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.getSurfaceColor(context),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.getBorderColor(context)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                  decoration: AppDecorations.surfaceCard(context, radius: AppRadius.xl),
+                  child: Column(
+                    children: [
+                      _buildActionTile(
+                        context,
+                        icon: Icons.manage_accounts_outlined,
+                        title: 'Modifier mes informations',
+                        subtitle: 'Nom, email et localisation',
+                        onTap: () => _showEditProfileDialog(profile),
+                      ),
+                      _divider(context),
+                      _buildActionTile(
+                        context,
+                        icon: Icons.lock_reset_rounded,
+                        title: 'Changer mon mot de passe',
+                        subtitle: 'Sécuriser votre accès CoVaDeS',
+                        onTap: _showChangePasswordDialog,
                       ),
                     ],
                   ),
+                ),
+
+                const SizedBox(height: AppSpacing.xxl),
+                Text('Engagement CoVaDeS', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.md),
+                Container(
+                  decoration: AppDecorations.surfaceCard(context, radius: AppRadius.xl),
                   child: Column(
                     children: [
                       _buildActionTile(
@@ -687,29 +927,11 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 32),
-                const Text(
-                  'Préférences',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.xxl),
+                Text('Préférences', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.md),
                 Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.getSurfaceColor(context),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.getBorderColor(context)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
+                  decoration: AppDecorations.surfaceCard(context, radius: AppRadius.xl),
                   child: Column(
                     children: [
                       _buildActionTile(
@@ -771,11 +993,17 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                 const SizedBox(height: 40),
               ],
             ),
+            ),
           ),
         );
       },
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (err, stack) => Scaffold(body: Center(child: Text('Erreur: $err'))),
+      loading: () => const Scaffold(body: CovadesLoadingView(itemCount: 4, itemHeight: 96)),
+      error: (err, stack) => Scaffold(
+        body: CovadesErrorView(
+          message: 'Impossible de charger votre profil : $err',
+          onRetry: () => ref.invalidate(userProfileProvider),
+        ),
+      ),
     );
   }
 
@@ -968,11 +1196,7 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   text,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -990,29 +1214,19 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
     bool isSmall = false,
   }) {
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.getSurfaceColor(context),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: AppDecorations.surfaceCard(context, radius: AppRadius.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: AppColors.primary, size: 24),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           Text(
             value,
             style: TextStyle(
               fontSize: isSmall && value.length > 10 ? 16 : 22,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: AppColors.getTextPrimaryColor(context),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1020,11 +1234,7 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
           const SizedBox(height: 4),
           Text(
             title,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.getTextSecondaryColor(context),
-              fontWeight: FontWeight.w500,
-            ),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),
@@ -1038,30 +1248,31 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
     String? subtitle,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      leading: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: AppColors.getBackgroundColor(context),
-          shape: BoxShape.circle,
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.xs),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.getSubtleSurfaceColor(context),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: AppColors.getTextPrimaryColor(context), size: 20),
         ),
-        child: Icon(icon, color: AppColors.textPrimary, size: 20),
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+        title: Text(
+          title,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
+        subtitle: subtitle != null
+            ? Text(
+                subtitle,
+                style: TextStyle(fontSize: 13, color: AppColors.getTextSecondaryColor(context)),
+              )
+            : null,
+        trailing: Icon(Icons.chevron_right_rounded, color: AppColors.getTextSecondaryColor(context), size: 20),
+        onTap: onTap,
       ),
-      subtitle: subtitle != null ? Text(
-        subtitle,
-        style: TextStyle(fontSize: 13, color: AppColors.getTextSecondaryColor(context)),
-      ) : null,
-      trailing: Icon(Icons.chevron_right_rounded, color: AppColors.getTextSecondaryColor(context), size: 20),
-      onTap: onTap,
     );
   }
 

@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/constants/guinea_geography.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/widgets/primary_button.dart';
+import '../../../../core/theme/theme.dart';
+import '../../../../shared/widgets/covades_animated_entry.dart';
+import '../../../../shared/widgets/covades_state_view.dart';
+import '../../../../shared/widgets/covades_status_badge.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
+import '../../../../shared/widgets/primary_button.dart';
 import '../../../abonnements/presentation/providers/abonnement_providers.dart';
+import '../providers/citoyen_providers.dart';
 
 class CitoyenPrestationScreen extends ConsumerStatefulWidget {
   const CitoyenPrestationScreen({super.key});
@@ -429,6 +434,7 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
       );
 
       if (!mounted) return;
+      ref.invalidate(myPrestationsProvider);
       if (bottomSheetContext.mounted) {
         Navigator.pop(bottomSheetContext);
       }
@@ -482,14 +488,107 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
 
   Widget _buildSectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Text(
         title,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textPrimary,
-        ),
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+
+  Widget _buildMyPrestationsTab() {
+    final prestationsAsync = ref.watch(myPrestationsProvider);
+    final textTheme = Theme.of(context).textTheme;
+    final dateFmt = DateFormat('dd/MM/yyyy');
+
+    return prestationsAsync.when(
+      data: (list) {
+        if (list.isEmpty) {
+          return const CovadesEmptyView(
+            icon: Icons.event_note_outlined,
+            title: 'Aucune prestation demandée',
+            message:
+                'Vos demandes de collecte événementielle (mariage, conférence, fête) apparaîtront ici avec leur statut.',
+          );
+        }
+        return RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: () async => ref.invalidate(myPrestationsProvider),
+          child: ListView.builder(
+            padding: AppSpacing.pagePadding,
+            itemCount: list.length,
+            itemBuilder: (context, index) {
+              final item = list[index];
+              final eventType = (item['eventType'] ?? 'Événement').toString();
+              final wasteType = (item['wasteType'] ?? '').toString();
+              final peopleCount = (item['peopleCount'] ?? '').toString();
+              final status = (item['status'] ?? 'pending').toString();
+              final loc = item['location'] is Map ? item['location'] as Map : const {};
+              final commune = (loc['commune'] ?? '').toString();
+              final pme = item['pme'];
+              String pmeName = 'PME assignée';
+              if (pme is Map) {
+                pmeName = (pme['pmeInfo']?['businessName'] ?? pme['name'] ?? 'PME').toString();
+              }
+              final createdAt = DateTime.tryParse((item['createdAt'] ?? '').toString());
+              final rejectionReason = (item['rejectionReason'] ?? '').toString();
+
+              return CovadesAnimatedEntry(
+                index: index,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                  padding: AppSpacing.cardPadding,
+                  decoration: AppDecorations.surfaceCard(context),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              eventType,
+                              style: textTheme.titleMedium,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          CovadesStatusBadge(status: status, compact: true),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'PME : $pmeName',
+                        style: textTheme.labelMedium?.copyWith(color: AppColors.primary),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        '$wasteType${peopleCount.isNotEmpty ? ' • $peopleCount pers.' : ''}${commune.isNotEmpty ? ' • $commune' : ''}',
+                        style: textTheme.bodyMedium,
+                      ),
+                      if (createdAt != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text('Demandée le ${dateFmt.format(createdAt)}', style: textTheme.bodySmall),
+                      ],
+                      if (status == 'rejected' && rejectionReason.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'Motif : $rejectionReason',
+                          style: textTheme.bodySmall?.copyWith(color: AppColors.error),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+      loading: () => const CovadesLoadingView(itemCount: 3, itemHeight: 108),
+      error: (err, _) => CovadesErrorView(
+        message: 'Impossible de charger vos prestations.',
+        onRetry: () => ref.invalidate(myPrestationsProvider),
       ),
     );
   }
@@ -500,49 +599,55 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
     if (!availableCommunes.contains(_selectedCommune) && availableCommunes.isNotEmpty) {
       _selectedCommune = availableCommunes.first;
     }
+    final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      backgroundColor: AppColors.getBackgroundColor(context),
-      appBar: AppBar(
-        title: const Text('Prestation de service', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: AppColors.getBackgroundColor(context),
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        centerTitle: false,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Prestation de service'),
+          centerTitle: false,
+          bottom: TabBar(
+            labelColor: AppColors.primary,
+            unselectedLabelColor: AppColors.getTextSecondaryColor(context),
+            indicatorColor: AppColors.primary,
+            tabs: const [
+              Tab(text: 'Nouvelle demande'),
+              Tab(text: 'Mes demandes'),
+            ],
+          ),
+        ),
+        body: TabBarView(
           children: [
-            const Text(
-              'Organisez un événement et mobilisez une PME agréée pour la collecte de vos déchets.',
-              style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.4),
-            ),
-            const SizedBox(height: 28),
-
-            // 1. LIEU DE L'ÉVÉNEMENT (Séparé selon exigences)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.getSurfaceColor(context),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.getBorderColor(context)),
-              ),
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.xxl),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.place_outlined, color: AppColors.primary),
-                      SizedBox(width: 8),
-                      Text(
-                        "Lieu de l'événement *",
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                  Text(
+                    'Organisez un événement et mobilisez une PME agréée pour la collecte de vos déchets.',
+                    style: textTheme.bodyMedium?.copyWith(height: 1.45),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.xxl),
+
+                  // 1. LIEU DE L'ÉVÉNEMENT
+                  Container(
+                    padding: AppSpacing.cardPadding,
+                    decoration: AppDecorations.surfaceCard(context, withShadow: false),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.place_outlined, color: AppColors.primary),
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              "Lieu de l'événement *",
+                              style: textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
                   
                   // Liste déroulante Ville
                   DropdownButtonFormField<String>(
@@ -630,7 +735,9 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
                       event,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                        color: isSelected
+                            ? AppColors.primary
+                            : AppColors.getTextPrimaryColor(context),
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
@@ -672,7 +779,9 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
                           ),
                           child: Icon(
                             consumption['icon'],
-                            color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.getTextSecondaryColor(context),
                             size: 26,
                           ),
                         ),
@@ -682,7 +791,9 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
-                            color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.getTextPrimaryColor(context),
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                           ),
                         ),
@@ -714,6 +825,10 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
           ],
         ),
       ),
+      _buildMyPrestationsTab(),
+    ],
+  ),
+),
     );
   }
 }

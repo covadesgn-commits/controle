@@ -11,58 +11,55 @@ final recentSubscriptionsProvider = FutureProvider<List<Map<String, dynamic>>>((
   return repository.getRecentSubscriptions();
 });
 
+final myPrestationsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final repository = ref.watch(citoyenRepositoryProvider);
+  return repository.getMyPrestations();
+});
+
 final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  // Use .future to wait for initial data without manual watch(provider.future)
-  // or use ref.watch and handle AsyncValue.
-  // We'll use watch and check for data.
-  final reportsAsync = ref.watch(recentReportsProvider);
-  final subsAsync = ref.watch(recentSubscriptionsProvider);
-
-  if (reportsAsync is AsyncLoading || subsAsync is AsyncLoading) {
-    return []; // Return empty during load or handle in UI
-  }
-
-  final reports = reportsAsync.value ?? [];
-  final subs = subsAsync.value ?? [];
+  final reports = await ref.watch(recentReportsProvider.future);
+  final subs = await ref.watch(recentSubscriptionsProvider.future);
 
   final List<Map<String, dynamic>> combined = [];
 
   // Format Reports
-  for (var r in reports) {
+  for (final r in reports) {
     final rawDate = r['createdAt'] ?? r['created_at'] ?? r['createdat'];
     combined.add({
       'type': 'Signalement',
       'description': 'Déchets ${r["category"] ?? "divers"} signalé',
       'date': rawDate?.toString(),
-      'status': r['status'],
+      'status': (r['status'] ?? 'reçu').toString(),
       'icon': 'delete_forever_outlined',
     });
   }
 
   // Format Subscriptions
-  for (var s in subs) {
+  for (final s in subs) {
     String pmeName = 'PME';
     final pmeObj = s['pme'] ?? s['users'];
     if (pmeObj is Map) {
-      pmeName = pmeObj['name'] ?? 'PME';
+      final info = pmeObj['pmeInfo'];
+      pmeName = (info is Map ? info['businessName'] : null)?.toString() ??
+          pmeObj['name']?.toString() ??
+          'PME';
     }
     final rawDate = s['createdAt'] ?? s['created_at'] ?? s['createdat'] ?? s['startDate'];
     combined.add({
       'type': 'Abonnement',
-      'description': "Abonné à $pmeName",
+      'description': 'Abonné à $pmeName',
       'date': rawDate?.toString(),
-      'status': s['statut'] ?? s['status'],
+      'status': (s['statut'] ?? s['status'] ?? 'active').toString(),
       'icon': 'business_center_outlined',
     });
   }
 
   // Sort by date (descending)
   combined.sort((a, b) {
-    final dateA = a['date'] != null ? (DateTime.tryParse(a['date']) ?? DateTime(0)) : DateTime(0);
-    final dateB = b['date'] != null ? (DateTime.tryParse(b['date']) ?? DateTime(0)) : DateTime(0);
+    final dateA = a['date'] != null ? (DateTime.tryParse(a['date'].toString()) ?? DateTime(0)) : DateTime(0);
+    final dateB = b['date'] != null ? (DateTime.tryParse(b['date'].toString()) ?? DateTime(0)) : DateTime(0);
     return dateB.compareTo(dateA);
   });
-
 
   return combined.take(10).toList();
 });

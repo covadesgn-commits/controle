@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/theme.dart';
+import '../../../../shared/widgets/covades_animated_entry.dart';
+import '../../../../shared/widgets/covades_state_view.dart';
+import '../../../../shared/widgets/covades_status_badge.dart';
 import '../providers/citoyen_providers.dart';
 
 class CitoyenOrdersScreen extends ConsumerWidget {
@@ -12,28 +15,19 @@ class CitoyenOrdersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ordersAsync = ref.watch(myOrdersProvider);
     final currencyFormat = NumberFormat('#,###', 'fr_FR');
-    final dateFormat = DateFormat('dd/MM/yyyy HH:mm', 'fr_FR');
+    final dateFormat = DateFormat('dd/MM/yyyy HH:mm');
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
-        backgroundColor: AppColors.getSurfaceColor(context),
-        elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.getTextPrimaryColor(context)),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
         ),
-        title: Text(
-          'Mes Commandes Marketplace',
-          style: TextStyle(
-            color: AppColors.getTextPrimaryColor(context),
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
+        title: const Text('Mes Commandes'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: AppColors.primary),
+            icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
             onPressed: () => ref.invalidate(myOrdersProvider),
           ),
         ],
@@ -41,163 +35,90 @@ class CitoyenOrdersScreen extends ConsumerWidget {
       body: ordersAsync.when(
         data: (orders) {
           if (orders.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.receipt_long_outlined, size: 64, color: AppColors.primary),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Aucune commande enregistrée',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.getTextPrimaryColor(context),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Vos achats de matériaux valorisés auprès des usines partenaires apparaîtront ici.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.getTextSecondaryColor(context),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: () => context.go('/marketplace'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      child: const Text('Visiter la marketplace', style: TextStyle(color: Colors.white)),
-                    ),
-                  ],
-                ),
-              ),
+            return CovadesEmptyView(
+              icon: Icons.receipt_long_outlined,
+              title: 'Aucune commande enregistrée',
+              message:
+                  'Vos achats de matériaux valorisés auprès des usines partenaires apparaîtront ici.',
+              actionLabel: 'Visiter la marketplace',
+              onAction: () => context.go('/marketplace'),
             );
           }
 
           return RefreshIndicator(
+            color: AppColors.primary,
             onRefresh: () async => ref.invalidate(myOrdersProvider),
             child: ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: AppSpacing.pagePadding,
               itemCount: orders.length,
               itemBuilder: (context, index) {
                 final order = orders[index];
                 final String orderId = (order['_id'] ?? order['id'] ?? '').toString();
-                final String shortId = orderId.length > 8 ? orderId.substring(orderId.length - 8) : orderId;
+                final String shortId =
+                    orderId.length > 8 ? orderId.substring(orderId.length - 8) : orderId;
 
                 final rawDate = order['createdAt'] ?? order['created_at'];
-                DateTime? date;
-                if (rawDate != null) date = DateTime.tryParse(rawDate.toString());
+                final DateTime? date =
+                    rawDate != null ? DateTime.tryParse(rawDate.toString()) : null;
 
-                final String status = (order['orderStatus'] ?? order['status'] ?? 'confirmed').toString();
+                final String status =
+                    (order['orderStatus'] ?? order['status'] ?? 'confirmed').toString();
                 final double totalAmount = (order['totalAmount'] as num?)?.toDouble() ?? 0.0;
-                final String paymentMethod = (order['paymentMethod'] ?? 'orange_money').toString();
+                final String paymentMethod =
+                    (order['paymentMethod'] ?? 'orange_money').toString();
                 final items = (order['items'] as List?) ?? [];
                 final shipping = (order['shippingAddress'] as Map<String, dynamic>?) ?? {};
 
-                Color statusColor;
                 String statusLabel;
                 switch (status) {
                   case 'delivered':
-                    statusColor = const Color(0xFF2E7D32);
                     statusLabel = 'Livrée';
                     break;
                   case 'shipped':
-                    statusColor = const Color(0xFF0288D1);
                     statusLabel = 'En livraison';
                     break;
                   case 'processing':
-                    statusColor = const Color(0xFFEF6C00);
-                    statusLabel = 'En préparation usine';
+                    statusLabel = 'En préparation';
                     break;
                   case 'cancelled':
-                    statusColor = AppColors.error;
                     statusLabel = 'Annulée';
                     break;
                   default:
-                    statusColor = AppColors.primary;
                     statusLabel = 'Confirmée';
                 }
 
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: AppColors.getSurfaceColor(context),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.getBorderColor(context)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+                return CovadesAnimatedEntry(
+                  index: index,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+                    padding: AppSpacing.cardPadding,
+                    decoration: AppDecorations.surfaceCard(context),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Header
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Commande #$shortId',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                                color: AppColors.getTextPrimaryColor(context),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                statusLabel,
-                                style: TextStyle(
-                                  color: statusColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11,
-                                ),
-                              ),
+                            Text('Commande #$shortId', style: textTheme.titleSmall),
+                            CovadesStatusBadge(
+                              status: status,
+                              customLabel: statusLabel,
+                              compact: true,
                             ),
                           ],
                         ),
-
                         if (date != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            dateFormat.format(date),
-                            style: TextStyle(fontSize: 12, color: AppColors.getTextSecondaryColor(context)),
-                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(dateFormat.format(date), style: textTheme.bodySmall),
                         ],
-
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpacing.md),
                         const Divider(),
-                        const SizedBox(height: 8),
-
-                        // Items list preview
+                        const SizedBox(height: AppSpacing.sm),
                         ...items.map((item) {
-                          final String itemName = (item['name'] ?? 'Article').toString();
-                          final int qty = (item['quantity'] as num?)?.toInt() ?? 1;
-                          final double price = (item['price'] as num?)?.toDouble() ?? 0.0;
+                          final itemMap = item is Map ? item : const {};
+                          final String itemName = (itemMap['name'] ?? 'Article').toString();
+                          final int qty = (itemMap['quantity'] as num?)?.toInt() ?? 1;
+                          final double price = (itemMap['price'] as num?)?.toDouble() ?? 0.0;
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Row(
@@ -205,34 +126,36 @@ class CitoyenOrdersScreen extends ConsumerWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: AppColors.getBackgroundColor(context),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: AppColors.getSubtleSurfaceColor(context),
+                                    borderRadius: AppRadius.smBorder,
                                   ),
-                                  child: Text('${qty}x', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                  child: Text(
+                                    '${qty}x',
+                                    style: textTheme.labelMedium,
+                                  ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpacing.sm),
                                 Expanded(
                                   child: Text(
                                     itemName,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      color: AppColors.getTextPrimaryColor(context),
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                                 Text(
                                   '${currencyFormat.format(price * qty)} GNF',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                  style: textTheme.labelLarge,
                                 ),
                               ],
                             ),
                           );
                         }),
-
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.sm),
                         const Divider(),
-                        const SizedBox(height: 8),
-
-                        // Destination & Payment Row
+                        const SizedBox(height: AppSpacing.sm),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -242,33 +165,44 @@ class CitoyenOrdersScreen extends ConsumerWidget {
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(Icons.location_on_outlined, size: 14, color: AppColors.primary),
-                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.location_on_outlined,
+                                        size: 14,
+                                        color: AppColors.primary,
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
                                       Expanded(
                                         child: Text(
                                           '${shipping['commune'] ?? 'Conakry'} - ${shipping['address'] ?? ''}',
-                                          style: TextStyle(fontSize: 11, color: AppColors.getTextSecondaryColor(context)),
+                                          style: textTheme.bodySmall,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 3),
                                   Row(
                                     children: [
                                       Icon(
-                                        paymentMethod == 'orange_money' ? Icons.phone_android : Icons.payments_outlined,
+                                        paymentMethod == 'orange_money'
+                                            ? Icons.phone_android_rounded
+                                            : Icons.payments_outlined,
                                         size: 14,
-                                        color: paymentMethod == 'orange_money' ? const Color(0xFFFF6600) : AppColors.primary,
+                                        color: paymentMethod == 'orange_money'
+                                            ? AppColors.warning
+                                            : AppColors.primary,
                                       ),
-                                      const SizedBox(width: 4),
+                                      const SizedBox(width: AppSpacing.xs),
                                       Text(
-                                        paymentMethod == 'orange_money' ? 'Orange Money' : 'À la livraison',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: paymentMethod == 'orange_money' ? const Color(0xFFFF6600) : AppColors.primary,
-                                          fontWeight: FontWeight.w600,
+                                        paymentMethod == 'orange_money'
+                                            ? 'Orange Money'
+                                            : 'À la livraison',
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: paymentMethod == 'orange_money'
+                                              ? AppColors.warning
+                                              : AppColors.primary,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ],
@@ -276,18 +210,15 @@ class CitoyenOrdersScreen extends ConsumerWidget {
                                 ],
                               ),
                             ),
-
-                            // Total Amount
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                const Text('Total', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                                Text('Total', style: textTheme.bodySmall),
                                 Text(
                                   '${currencyFormat.format(totalAmount)} GNF',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
+                                  style: textTheme.titleMedium?.copyWith(
                                     color: AppColors.primary,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ],
@@ -302,24 +233,10 @@ class CitoyenOrdersScreen extends ConsumerWidget {
             ),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, color: AppColors.error, size: 48),
-                const SizedBox(height: 12),
-                Text('Impossible de charger les commandes: $err', textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => ref.invalidate(myOrdersProvider),
-                  child: const Text('Réessayer'),
-                ),
-              ],
-            ),
-          ),
+        loading: () => const CovadesLoadingView(itemCount: 4, itemHeight: 130),
+        error: (err, _) => CovadesErrorView(
+          message: 'Impossible de charger vos commandes : $err',
+          onRetry: () => ref.invalidate(myOrdersProvider),
         ),
       ),
     );
