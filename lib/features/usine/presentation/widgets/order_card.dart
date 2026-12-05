@@ -33,13 +33,31 @@ class OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDelivered = status.toLowerCase().contains('livr');
+    // Statuts renvoyés par le backend : confirmed / processing / shipped /
+    // delivered / cancelled. L'ancien test sur 'livr' ne reconnaissait jamais
+    // 'delivered' : tout affichait 'Confirmée'.
+    final lowerStatus = status.toLowerCase();
+    final isDelivered =
+        lowerStatus == 'delivered' || lowerStatus.contains('livr');
+    final isCancelled =
+        lowerStatus == 'cancelled' || lowerStatus.contains('annul');
+    final isClosed = isDelivered || isCancelled;
 
-    final statusLabel = isDelivered
-        ? 'Livrée'
-        : (status.toLowerCase().contains('processing') || status.toLowerCase().contains('cours')
-            ? 'En cours'
-            : 'Confirmée');
+    final String statusLabel;
+    switch (lowerStatus) {
+      case 'delivered':
+        statusLabel = 'Livrée';
+      case 'shipped':
+        statusLabel = 'En livraison';
+      case 'processing':
+        statusLabel = 'En cours';
+      case 'cancelled':
+        statusLabel = 'Annulée';
+      default:
+        statusLabel = lowerStatus.contains('livr')
+            ? 'Livrée'
+            : (lowerStatus.contains('cours') ? 'En cours' : 'Confirmée');
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -220,7 +238,7 @@ class OrderCard extends StatelessWidget {
                 const SizedBox(height: 14),
 
                 // Action Buttons
-                if (!isDelivered) ...[
+                if (!isClosed) ...[
                   Row(
                     children: [
                       Expanded(
@@ -264,14 +282,16 @@ class OrderCard extends StatelessWidget {
                       color: AppColors.primary.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.check_circle, size: 16, color: AppColors.primary),
-                        SizedBox(width: 6),
+                        const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
+                        const SizedBox(width: 6),
                         Text(
-                          'Commande entièrement livrée',
-                          style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12),
+                          isDelivered
+                              ? 'Commande entièrement livrée'
+                              : 'Commande annulée',
+                          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12),
                         ),
                       ],
                     ),
