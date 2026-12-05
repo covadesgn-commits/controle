@@ -90,8 +90,31 @@ class _UsineCommandeDetailScreenState extends ConsumerState<UsineCommandeDetailS
 
     final items = (order['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
 
-    final isDelivered = _currentStatus.toLowerCase().contains('livr') || _currentStatus == 'delivered';
-    final isProcessing = _currentStatus.toLowerCase().contains('processing') || _currentStatus.toLowerCase().contains('cours');
+    // Statuts backend : confirmed / processing / shipped / delivered / cancelled
+    final lowerStatus = _currentStatus.toLowerCase();
+    final isDelivered =
+        lowerStatus == 'delivered' || lowerStatus.contains('livr');
+    final isProcessing =
+        lowerStatus == 'processing' || lowerStatus.contains('cours');
+    final isCancelled =
+        lowerStatus == 'cancelled' || lowerStatus.contains('annul');
+    final isClosed = isDelivered || isCancelled;
+
+    final String statusLabel;
+    switch (lowerStatus) {
+      case 'delivered':
+        statusLabel = 'Livrée';
+      case 'shipped':
+        statusLabel = 'En livraison';
+      case 'processing':
+        statusLabel = 'En préparation';
+      case 'cancelled':
+        statusLabel = 'Annulée';
+      default:
+        statusLabel = lowerStatus.contains('livr')
+            ? 'Livrée'
+            : (lowerStatus.contains('cours') ? 'En préparation' : 'Confirmée');
+    }
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
@@ -138,7 +161,7 @@ class _UsineCommandeDetailScreenState extends ConsumerState<UsineCommandeDetailS
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          isDelivered ? 'Livrée' : (isProcessing ? 'En préparation' : 'Confirmée'),
+                          statusLabel,
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -381,7 +404,7 @@ class _UsineCommandeDetailScreenState extends ConsumerState<UsineCommandeDetailS
             const SizedBox(height: 28),
 
             // Operational Action Buttons
-            if (!isDelivered) ...[
+            if (!isClosed) ...[
               if (!isProcessing) ...[
                 SizedBox(
                   width: double.infinity,
@@ -431,14 +454,16 @@ class _UsineCommandeDetailScreenState extends ConsumerState<UsineCommandeDetailS
                   color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 24),
-                    SizedBox(width: 10),
+                    const Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 24),
+                    const SizedBox(width: 10),
                     Text(
-                      'Commande entièrement livrée au client',
-                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 14),
+                      isDelivered
+                          ? 'Commande entièrement livrée au client'
+                          : 'Commande annulée',
+                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                   ],
                 ),

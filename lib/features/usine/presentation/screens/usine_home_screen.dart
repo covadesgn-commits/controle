@@ -293,6 +293,23 @@ class UsineHomeScreen extends ConsumerWidget {
                       final clientName = buyer?['name'] ?? order['users']?['name'] ?? 'Client CoVaDeS';
                       final totalAmount = (order['totalAmount'] as num?)?.toInt() ?? 0;
                       final status = (order['orderStatus'] ?? order['status'] ?? 'Confirmée').toString();
+                      final String statusLabel;
+                      switch (status.toLowerCase()) {
+                        case 'delivered':
+                          statusLabel = 'Livrée';
+                        case 'shipped':
+                          statusLabel = 'En livraison';
+                        case 'processing':
+                          statusLabel = 'En préparation';
+                        case 'cancelled':
+                          statusLabel = 'Annulée';
+                        default:
+                          statusLabel = status.toLowerCase().contains('livr')
+                              ? 'Livrée'
+                              : (status.toLowerCase().contains('cours')
+                                  ? 'En préparation'
+                                  : 'Confirmée');
+                      }
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -316,7 +333,7 @@ class UsineHomeScreen extends ConsumerWidget {
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                           subtitle: Text(
-                            '${currencyFormat.format(totalAmount)} GNF • Statut: $status',
+                            '${currencyFormat.format(totalAmount)} GNF • Statut: $statusLabel',
                             style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                           ),
                           trailing: const Icon(Icons.chevron_right, color: AppColors.primary),
