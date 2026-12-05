@@ -192,6 +192,43 @@ class NodeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String> forgotPassword({required String phone}) async {
+    final response = await _apiClient.post('/api/auth/forgot-password', data: {
+      'phone': phone.trim(),
+    });
+
+    if (response.data['success'] == true) {
+      final data = (response.data['data'] as Map?)?.cast<String, dynamic>() ?? {};
+      return data['message']?.toString() ??
+          'Un code de réinitialisation a été envoyé par SMS.';
+    }
+
+    throw Exception(
+        response.data['message'] ?? 'Impossible d\'envoyer le code de réinitialisation.');
+  }
+
+  @override
+  Future<String> resetPassword({
+    required String phone,
+    required String otp,
+    required String newPassword,
+  }) async {
+    final response = await _apiClient.post('/api/auth/reset-password', data: {
+      'phone': phone.trim(),
+      'otp': otp.trim(),
+      'newPassword': newPassword,
+    });
+
+    if (response.data['success'] == true) {
+      final data = (response.data['data'] as Map?)?.cast<String, dynamic>() ?? {};
+      return data['message']?.toString() ??
+          'Mot de passe réinitialisé avec succès.';
+    }
+
+    throw Exception(response.data['message'] ?? 'Code invalide ou expiré.');
+  }
+
+  @override
   Future<void> signOut() async {
     await TokenStorageService.clearToken();
     _currentUser = null;

@@ -4,6 +4,7 @@ import '../services/token_storage_service.dart';
 
 // Auth Screens
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/otp_verification_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
@@ -97,6 +98,7 @@ String? calculateAuthRedirect({
   final isGoingToLogin = matchedLocation == '/login';
   final isGoingToRegister = matchedLocation.startsWith('/register');
   final isGoingToVerifyOtp = matchedLocation == '/verify-otp';
+  final isGoingToForgotPassword = matchedLocation == '/forgot-password';
   final isGoingToSplash = matchedLocation == '/splash';
   final isGoingToProfile = matchedLocation == '/profile_selection';
   final isGoingToQuickActions = matchedLocation == '/quick_actions';
@@ -106,6 +108,7 @@ String? calculateAuthRedirect({
       !isGoingToLogin &&
       !isGoingToRegister &&
       !isGoingToVerifyOtp &&
+      !isGoingToForgotPassword &&
       !isGoingToSplash &&
       !isGoingToProfile &&
       !isGoingToQuickActions &&
@@ -120,6 +123,7 @@ String? calculateAuthRedirect({
       (isGoingToLogin ||
           isGoingToRegister ||
           isGoingToVerifyOtp ||
+          isGoingToForgotPassword ||
           isGoingToSplash ||
           isGoingToProfile ||
           isGoingToSuccess ||
@@ -426,6 +430,10 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/admin',
       builder: (context, state) => const AdminHomeScreen(),
+    ),
+    GoRoute(
+      path: '/forgot-password',
+      builder: (context, state) => const ForgotPasswordScreen(),
     ),
     GoRoute(
       path: '/verify-otp',
