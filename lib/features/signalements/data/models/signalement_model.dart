@@ -11,7 +11,7 @@
 /// **Flux de données :**
 /// 1. **Création :** Un citoyen remplit le formulaire et le modèle est généré avec les coordonnées GPS et envoyé en base via `toJson()`.
 /// 2. **Notification :** Grâce à l'affectation automatique, la PME concernée reçoit le signalement.
-/// 3. **Collecte :** Le collecteur de la PME met à jour le statut (`accepté`, `en_route`, `collecté`), qui est renvoyé à Supabase.
+/// 3. **Collecte :** Le collecteur de la PME met à jour le statut (`accepté`, `en_route`, `collecté`), qui est renvoyé à l'API backend.
 class SignalementModel {
   final String id;
   final String citizenId;

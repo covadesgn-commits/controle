@@ -8,7 +8,7 @@
 /// Couche **Data (modèles)**. Jointure entre `public.users` et `public.ztt_info`.
 /// 
 /// **Flux de données :**
-/// 1. **Supabase (Lecture) :** Jointure SQL entre `users` et `ztt_info`.
+/// 1. **API backend (Lecture) :** Données jointes entre `users` et `ztt_info` (MongoDB).
 /// 2. **Factory `fromJson` :** Parse le résultat JSON en typant les champs de tri (capacité, nom du gérant).
 /// 3. **Flutter (Consommation) :** Utilisé pour le profil et l'interface de saisie des entrées de déchets de la ZTT.
 class ZttModel {

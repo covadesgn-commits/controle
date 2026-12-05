@@ -30,7 +30,7 @@ class AbonnementModel {
     String? pmeName;
     String pmeId = '';
 
-    // Extrait de l'objet PME (MongoDB populated) ou Supabase `users`
+    // Extrait de l'objet PME (MongoDB populated)
     final pmeRaw = json['pme'] ?? json['users'];
     if (pmeRaw is Map) {
       pmeName = (pmeRaw['name'] ?? pmeRaw['businessName'] ?? pmeRaw['business_name'])?.toString();

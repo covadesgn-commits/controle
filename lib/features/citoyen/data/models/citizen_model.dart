@@ -7,13 +7,13 @@
 /// 
 /// **Position dans l'Architecture Clean :**
 /// Couche **Data (modèles)**. Il sert de structure de transfert de données (DTO) pour traduire les réponses
-/// brutes JSON issues de Supabase en objets fortement typés utilisables par la couche Présentation (UI/Riverpod).
+/// brutes JSON issues de l'API backend en objets fortement typés utilisables par la couche Présentation (UI/Riverpod).
 /// 
 /// **Flux de données :**
-/// 1. **Supabase (Lecture) :** Supabase retourne un enregistrement JSON de la table `public.users`.
+/// 1. **API backend (Lecture) :** L'API retourne un enregistrement JSON de la collection `users` (MongoDB).
 /// 2. **Factory `fromJson` :** Convertit ce JSON en instance de `CitizenModel`.
 /// 3. **Flutter (Consommation) :** Utilisé dans les providers d'état (ex: `authProvider`, `profileProvider`) et affiché dans les écrans (ex: `citoyen_profil_screen.dart`).
-/// 4. **Supabase (Écriture) :** Les modifications locales du profil sont sérialisées via `toJson` pour être envoyées en base de données.
+/// 4. **API backend (Écriture) :** Les modifications locales du profil sont sérialisées via `toJson` pour être envoyées à l'API backend.
 class CitizenModel {
   final String id;
   final String name;
@@ -47,7 +47,7 @@ class CitizenModel {
     this.createdAt,
   });
 
-  /// Instancie un `CitizenModel` à partir d'une réponse JSON brute de Supabase.
+  /// Instancie un `CitizenModel` à partir d'une réponse JSON brute de l'API backend.
   factory CitizenModel.fromJson(Map<String, dynamic> json) {
     return CitizenModel(
       id: json['id'] as String,
@@ -69,7 +69,7 @@ class CitizenModel {
     );
   }
 
-  /// Sérialise le modèle en format JSON pour insertion ou mise à jour dans Supabase.
+  /// Sérialise le modèle en format JSON pour insertion ou mise à jour via l'API backend.
   Map<String, dynamic> toJson() {
     return {
       'id': id,

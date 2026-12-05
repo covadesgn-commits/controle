@@ -9,7 +9,7 @@
 /// la table `public.users` avec les données spécifiques à l'entreprise (IFU, RCCM, numéro de licence) de la table `public.pme_info`.
 /// 
 /// **Flux de données :**
-/// 1. **Supabase (Lecture) :** Jointure SQL entre `users` et `pme_info`.
+/// 1. **API backend (Lecture) :** Données jointes entre `users` et `pme_info` (MongoDB).
 /// 2. **Factory `fromJson` / `fromJoinedJson` :** Instanciation de `PmeModel` en passant le JSON combiné.
 /// 3. **Flutter (Consommation) :** Utilisé pour l'abonnement côté citoyen et le dashboard côté PME.
 class PmeModel {
@@ -59,8 +59,8 @@ class PmeModel {
     this.zoneId,
   });
 
-  /// Instancie un `PmeModel` à partir d'une structure JSON issue d'une jointure Supabase.
-  /// Souvent, Supabase retourne les colonnes de `pme_info` sous forme d'une sous-clé imbriquée (ex: `pme_info: {...}`).
+  /// Instancie un `PmeModel` à partir d'une structure JSON issue de l'API backend.
+  /// Souvent, l'API retourne les champs de `pme_info` sous forme d'une sous-clé imbriquée (ex: `pme_info: {...}`).
   factory PmeModel.fromJson(Map<String, dynamic> json) {
     // Si la jointure est imbriquée :
     final pmeInfo = json['pme_info'] as Map<String, dynamic>?;
