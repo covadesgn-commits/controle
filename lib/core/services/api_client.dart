@@ -9,6 +9,13 @@ class ApiClient {
 
   late final Dio _dio;
 
+  /// Appelé quand une requête authentifiée reçoit un 401 (session expirée).
+  /// Enregistré par main.dart pour rediriger vers /login. Nullable pour
+  /// éviter tout cycle d'import avec le routeur.
+  static void Function()? onUnauthorized;
+
+  bool _handlingUnauthorized = false;
+
   ApiClient._internal() {
     final baseUrl = _getBaseUrl();
     _dio = Dio(
@@ -32,7 +39,28 @@ class ApiClient {
           }
           return handler.next(options);
         },
-        onError: (DioException error, handler) {
+        onError: (DioException error, handler) async {
+          if (kDebugMode) {
+            print('❌ [ApiClient] Error: ${error.type} - ${error.message} on ${error.requestOptions.uri}');
+            if (error.response != null) {
+              print('❌ [ApiClient] Response data: ${error.response?.data}');
+            }
+          }
+          // Session expirée : la requête portait un token (appel authentifié)
+          // mais le serveur l'a rejeté (401). On efface le token et on renvoie
+          // vers /login au lieu de laisser l'appli afficher des zéros ou une
+          // erreur plein écran. Les 401 sans token (ex. login avec un mauvais
+          // mot de passe) ne déclenchent rien.
+          final hadAuthHeader =
+              error.requestOptions.headers.containsKey('Authorization');
+          if (error.response?.statusCode == 401 &&
+              hadAuthHeader &&
+              !_handlingUnauthorized) {
+            _handlingUnauthorized = true;
+            await TokenStorageService.clearToken();
+            onUnauthorized?.call();
+            _handlingUnauthorized = false;
+          }
           return handler.next(error);
         },
       ),

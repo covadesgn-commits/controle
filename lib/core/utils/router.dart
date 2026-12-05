@@ -393,7 +393,9 @@ final goRouter = GoRouter(
     ),
     GoRoute(
       path: '/login',
-      builder: (context, state) => const LoginScreen(),
+      builder: (context, state) => LoginScreen(
+            reason: state.uri.queryParameters['reason'],
+          ),
     ),
     GoRoute(
       path: '/register/:role',
