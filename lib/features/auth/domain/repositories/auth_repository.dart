@@ -1,5 +1,19 @@
 import '../entities/app_user.dart';
 
+class OtpVerificationResult {
+  final AppUser? user;
+  final String? token;
+  final bool pendingValidation;
+  final String message;
+
+  const OtpVerificationResult({
+    this.user,
+    this.token,
+    this.pendingValidation = false,
+    this.message = '',
+  });
+}
+
 abstract class AuthRepository {
   Future<AppUser?> signUp({
     required String email,
@@ -11,6 +25,13 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+
+  Future<OtpVerificationResult> verifyOtp({
+    required String phone,
+    required String otp,
+  });
+
+  Future<String> resendOtp({required String phone});
 
   Future<String> forgotPassword({required String phone});
 

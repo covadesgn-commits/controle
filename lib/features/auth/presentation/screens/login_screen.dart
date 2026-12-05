@@ -67,13 +67,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(ErrorHandler.getErrorMessage(e)),
-            backgroundColor: AppColors.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        final errorMsg = ErrorHandler.getErrorMessage(e);
+        final isPhoneNotVerified =
+            errorMsg.toLowerCase().contains('pas encore vérifié');
+        if (isPhoneNotVerified) {
+          // Compte créé mais numéro jamais vérifié : on renvoie vers
+          // l'écran OTP (le code peut être renvoyé depuis cet écran).
+          final phone = _phoneController.text.trim();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+          context.push(
+            phone.isNotEmpty
+                ? '/verify-otp?phone=${Uri.encodeComponent(phone)}'
+                : '/verify-otp',
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

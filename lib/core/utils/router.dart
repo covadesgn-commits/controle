@@ -4,6 +4,7 @@ import '../services/token_storage_service.dart';
 
 // Auth Screens
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/otp_verification_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
@@ -92,6 +93,7 @@ final goRouter = GoRouter(
     final isGoingToLogin = state.matchedLocation == '/login';
     final isGoingToRegister = state.matchedLocation.startsWith('/register');
     final isGoingToForgotPassword = state.matchedLocation == '/forgot-password';
+    final isGoingToVerifyOtp = state.matchedLocation == '/verify-otp';
     final isGoingToSplash = state.matchedLocation == '/splash';
     final isGoingToProfile = state.matchedLocation == '/profile_selection';
     final isGoingToQuickActions = state.matchedLocation == '/quick_actions';
@@ -101,6 +103,7 @@ final goRouter = GoRouter(
         !isGoingToLogin &&
         !isGoingToRegister &&
         !isGoingToForgotPassword &&
+        !isGoingToVerifyOtp &&
         !isGoingToSplash &&
         !isGoingToProfile &&
         !isGoingToQuickActions &&
@@ -112,7 +115,7 @@ final goRouter = GoRouter(
       return '/splash';
     }
     
-    if (isLoggedIn && (isGoingToLogin || isGoingToRegister || isGoingToForgotPassword || isGoingToSplash || isGoingToProfile || isGoingToSuccess || state.matchedLocation == '/')) {
+    if (isLoggedIn && (isGoingToLogin || isGoingToRegister || isGoingToForgotPassword || isGoingToVerifyOtp || isGoingToSplash || isGoingToProfile || isGoingToSuccess || state.matchedLocation == '/')) {
       final redirect = state.uri.queryParameters['redirect'];
       if (redirect != null && redirect.isNotEmpty && redirect.startsWith('/')) {
         return redirect;
@@ -381,6 +384,13 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/forgot-password',
       builder: (context, state) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: '/verify-otp',
+      builder: (context, state) {
+        final phone = state.uri.queryParameters['phone'] ?? '';
+        return OtpVerificationScreen(initialPhone: phone);
+      },
     ),
     GoRoute(
       path: '/success',

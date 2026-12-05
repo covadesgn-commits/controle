@@ -8,7 +8,6 @@ import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../../../core/constants/guinea_geography.dart';
-import '../../../../core/services/token_storage_service.dart';
 import '../providers/auth_providers.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -219,35 +218,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           );
         } else {
+          // Le compte est créé mais pas encore actif : il faut d'abord
+          // vérifier le numéro avec le code OTP envoyé par SMS.
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Inscription réussie ! Connexion en cours...'),
-              backgroundColor: Colors.green,
+              content: Text('Inscription réussie ! Saisissez le code OTP envoyé par SMS.'),
+              backgroundColor: AppColors.primary,
               behavior: SnackBarBehavior.floating,
             ),
           );
-
-          Future.delayed(const Duration(seconds: 1), () {
-            if (mounted) {
-              final redirect = GoRouterState.of(context).uri.queryParameters['redirect'];
-              if (redirect != null && redirect.isNotEmpty && redirect.startsWith('/')) {
-                context.go(redirect);
-                return;
-              }
-              final role = TokenStorageService.userRole ?? widget.role;
-              if (role == 'citizen' || role == 'citoyen') {
-                context.go('/dashboard-citoyen');
-              } else if (role == 'ztt') {
-                context.go('/dashboard-ztt');
-              } else if (role == 'usine' || role == 'factory') {
-                context.go('/usine');
-              } else if (role == 'mairie') {
-                context.go('/mairie');
-              } else {
-                context.go('/dashboard-citoyen');
-              }
-            }
-          });
+          context.go('/verify-otp?phone=${Uri.encodeComponent(phoneClean)}');
         }
       }
     } catch (e) {
