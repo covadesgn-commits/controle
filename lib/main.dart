@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/theme.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/providers/locale_provider.dart';
+import 'core/services/api_client.dart';
 import 'core/services/token_storage_service.dart'; 
 import 'core/utils/router.dart';
 import 'core/constants/app_constants.dart';  
@@ -32,6 +33,10 @@ class _AppBootstrapState extends State<AppBootstrap> {
   Future<void> _bootstrap() async {
     await dotenv.load(fileName: ".env");
     await TokenStorageService.init();
+    // Session expirée (401) -> retour au login avec un message.
+    ApiClient.onUnauthorized = () {
+      goRouter.go('/login?reason=session_expired');
+    };
     // Locale data is useful but not required to render first frame.
     await initializeDateFormatting('fr_FR', null);
   }

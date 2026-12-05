@@ -11,7 +11,10 @@ import '../../../citoyen/presentation/providers/citoyen_providers.dart';
 import '../providers/auth_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  /// Raison de l'arrivée sur le login, ex. 'session_expired' après un 401.
+  final String? reason;
+
+  const LoginScreen({super.key, this.reason});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -22,6 +25,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.reason == 'session_expired') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Session expirée, reconnectez-vous.'),
+            backgroundColor: AppColors.error,
+            duration: Duration(seconds: 4),
+          ),
+        );
+      });
+    }
+  }
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
