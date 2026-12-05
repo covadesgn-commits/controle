@@ -4,6 +4,7 @@ import '../services/token_storage_service.dart';
 
 // Auth Screens
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/profile_selection_screen.dart';
@@ -90,6 +91,7 @@ final goRouter = GoRouter(
     
     final isGoingToLogin = state.matchedLocation == '/login';
     final isGoingToRegister = state.matchedLocation.startsWith('/register');
+    final isGoingToForgotPassword = state.matchedLocation == '/forgot-password';
     final isGoingToSplash = state.matchedLocation == '/splash';
     final isGoingToProfile = state.matchedLocation == '/profile_selection';
     final isGoingToQuickActions = state.matchedLocation == '/quick_actions';
@@ -98,6 +100,7 @@ final goRouter = GoRouter(
     if (!isLoggedIn &&
         !isGoingToLogin &&
         !isGoingToRegister &&
+        !isGoingToForgotPassword &&
         !isGoingToSplash &&
         !isGoingToProfile &&
         !isGoingToQuickActions &&
@@ -109,7 +112,7 @@ final goRouter = GoRouter(
       return '/splash';
     }
     
-    if (isLoggedIn && (isGoingToLogin || isGoingToRegister || isGoingToSplash || isGoingToProfile || isGoingToSuccess || state.matchedLocation == '/')) {
+    if (isLoggedIn && (isGoingToLogin || isGoingToRegister || isGoingToForgotPassword || isGoingToSplash || isGoingToProfile || isGoingToSuccess || state.matchedLocation == '/')) {
       final redirect = state.uri.queryParameters['redirect'];
       if (redirect != null && redirect.isNotEmpty && redirect.startsWith('/')) {
         return redirect;
@@ -374,6 +377,10 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/main',
       redirect: (context, state) => _getHomeRouteForRole(TokenStorageService.userRole),
+    ),
+    GoRoute(
+      path: '/forgot-password',
+      builder: (context, state) => const ForgotPasswordScreen(),
     ),
     GoRoute(
       path: '/success',

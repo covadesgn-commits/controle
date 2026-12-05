@@ -162,11 +162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Veuillez contacter le support de votre commune pour réinitialiser votre mot de passe.'),
-                            ),
-                          );
+                          context.push('/forgot-password');
                         },
                         child: const Text(
                           'Mot de passe oublié ?',
