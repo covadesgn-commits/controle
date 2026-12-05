@@ -7,9 +7,7 @@ import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/error_handler.dart';
-import '../../../../core/utils/router.dart';
 import '../../../../core/constants/guinea_geography.dart';
-import '../../../../core/services/token_storage_service.dart';
 import '../../../../shared/widgets/covades_animated_entry.dart';
 import '../providers/auth_providers.dart';
 
@@ -234,24 +232,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           );
         } else {
+          // Le compte est créé mais pas encore actif : il faut d'abord
+          // vérifier le numéro avec le code OTP envoyé par SMS.
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Inscription réussie ! Connexion en cours...'),
+              content: Text('Inscription réussie ! Saisissez le code OTP envoyé par SMS.'),
               backgroundColor: AppColors.primary,
             ),
           );
-
-          Future.delayed(const Duration(seconds: 1), () {
-            if (mounted) {
-              final redirect = GoRouterState.of(context).uri.queryParameters['redirect'];
-              if (redirect != null && redirect.isNotEmpty && redirect.startsWith('/')) {
-                context.go(redirect);
-                return;
-              }
-              final role = TokenStorageService.userRole ?? widget.role;
-              context.go(getHomeRouteForRole(role));
-            }
-          });
+          context.go('/verify-otp?phone=${Uri.encodeComponent(phoneClean)}');
         }
       }
     } catch (e) {

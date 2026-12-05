@@ -52,6 +52,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         final lowerMsg = errorMsg.toLowerCase();
         final isPending = lowerMsg.contains('en attente de validation');
         final isRejected = lowerMsg.contains('rejetée par la mairie');
+        final isPhoneNotVerified = lowerMsg.contains('pas encore vérifié');
 
         if (isPending) {
           showDialog(
@@ -93,6 +94,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ],
             ),
+          );
+        } else if (isPhoneNotVerified) {
+          // Compte créé mais numéro jamais vérifié : on renvoie vers
+          // l'écran OTP (le code peut être renvoyé depuis cet écran).
+          final phone = _phoneController.text.trim();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: AppColors.error,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+          context.push(
+            phone.isNotEmpty
+                ? '/verify-otp?phone=${Uri.encodeComponent(phone)}'
+                : '/verify-otp',
           );
         } else if (isRejected) {
           showDialog(

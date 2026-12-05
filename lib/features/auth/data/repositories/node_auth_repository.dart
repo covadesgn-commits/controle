@@ -80,15 +80,10 @@ class NodeAuthRepository implements AuthRepository {
 
     final response = await _apiClient.post('/api/auth/register', data: payload);
     if (response.data['success'] == true) {
-      if (role == 'pme' || role == 'ztt') {
-        // PMEs and ZTTs require Mairie validation before active login
-        return null;
-      }
-      try {
-        return await signIn(email: email, password: password);
-      } catch (_) {
-        return null;
-      }
+      // Pas de connexion automatique : le compte vient d'être créé mais il
+      // n'est pas encore actif tant que le numéro n'a pas été vérifié par
+      // le code OTP. L'écran d'inscription redirige vers /verify-otp.
+      return null;
     }
     throw Exception(response.data['message'] ?? 'Erreur d\'inscription');
   }
