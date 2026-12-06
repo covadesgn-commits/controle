@@ -608,6 +608,51 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                 ),
 
                 const SizedBox(height: 32),
+
+                // Mon compte : modification des informations / mot de passe
+                const Text(
+                  'Mon compte',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.getSurfaceColor(context),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.getBorderColor(context)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.02),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      _buildActionTile(
+                        context,
+                        icon: Icons.edit_outlined,
+                        title: 'Modifier mes informations',
+                        subtitle: 'Nom, email, adresse',
+                        onTap: () => context.push('/profil/modifier'),
+                      ),
+                      _divider(context),
+                      _buildActionTile(
+                        context,
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Changer le mot de passe',
+                        onTap: () => context.push('/changer-mot-de-passe'),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 32),
                 
                 // Stats Section
                 const Text(

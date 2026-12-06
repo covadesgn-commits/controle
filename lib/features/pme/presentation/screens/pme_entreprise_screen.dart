@@ -160,6 +160,49 @@ class PmeEntrepriseScreen extends ConsumerWidget {
 
                 const SizedBox(height: 32),
                 const Text(
+                  'Mon compte',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.getSurfaceColor(context),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.getBorderColor(context)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.02),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      _buildActionTile(
+                        context,
+                        icon: Icons.edit_outlined,
+                        title: 'Modifier mes coordonnées',
+                        subtitle: 'Entreprise, contact, adresse',
+                        onTap: () => context.push('/dashboard-pme/entreprise/modifier'),
+                      ),
+                      _divider(context),
+                      _buildActionTile(
+                        context,
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Changer le mot de passe',
+                        onTap: () => context.push('/changer-mot-de-passe'),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+                const Text(
                   'Engagement CoVaDeS',
                   style: TextStyle(
                     fontSize: 16,

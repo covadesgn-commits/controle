@@ -6,6 +6,7 @@ import '../services/token_storage_service.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_verification_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../../features/auth/presentation/screens/change_password_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/profile_selection_screen.dart';
@@ -17,6 +18,7 @@ import '../../features/citoyen/presentation/screens/citoyen_home_screen.dart';
 import '../../features/citoyen/presentation/screens/citoyen_prestation_screen.dart';
 import '../../features/citoyen/presentation/screens/citoyen_marketplace_screen.dart';
 import '../../features/citoyen/presentation/screens/citoyen_profil_screen.dart';
+import '../../features/citoyen/presentation/screens/citoyen_edit_profile_screen.dart';
 import '../../features/citoyen/presentation/screens/citoyen_notifications_screen.dart';
 import '../../features/citoyen/presentation/screens/pme_subscription_screen.dart';
 import '../../features/citoyen/presentation/screens/report_waste_screen.dart';
@@ -59,6 +61,7 @@ import '../../features/pme/presentation/screens/pme_map_screen.dart';
 import '../../features/pme/presentation/screens/pme_signalement_detail_screen.dart';
 import '../../features/pme/presentation/screens/pme_clients_screen.dart';
 import '../../features/pme/presentation/screens/pme_entreprise_screen.dart';
+import '../../features/pme/presentation/screens/pme_edit_profile_screen.dart';
 import '../../features/pme/presentation/screens/pme_notifications_screen.dart';
 import '../../features/pme/presentation/screens/pme_signalements_screen.dart';
 import '../../features/pme/presentation/screens/pme_finances_screen.dart';
@@ -384,6 +387,21 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/forgot-password',
       builder: (context, state) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: '/changer-mot-de-passe',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const ChangePasswordScreen(),
+    ),
+    GoRoute(
+      path: '/profil/modifier',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const CitoyenEditProfileScreen(),
+    ),
+    GoRoute(
+      path: '/dashboard-pme/entreprise/modifier',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const PmeEditProfileScreen(),
     ),
     GoRoute(
       path: '/verify-otp',
