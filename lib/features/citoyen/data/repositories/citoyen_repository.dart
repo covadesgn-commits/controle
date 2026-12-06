@@ -80,12 +80,19 @@ class CitoyenRepository {
   // ----- Recent Actions -----
 
   Future<List<Map<String, dynamic>>> getRecentReports() async {
+    final reports = await getMyReports();
+    return reports.take(5).toList();
+  }
+
+  /// Tous les signalements du citoyen (liste complète, triée du plus récent
+  /// au plus ancien) — écran « Mes signalements ».
+  Future<List<Map<String, dynamic>>> getMyReports() async {
     try {
       final response = await _apiClient.get('/api/reports/my-reports');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = List<Map<String, dynamic>>.from(response.data['data']);
         list.sort((a, b) => (b['createdAt'] ?? '').compareTo(a['createdAt'] ?? ''));
-        return list.take(5).toList();
+        return list;
       }
     } catch (_) {}
     return [];

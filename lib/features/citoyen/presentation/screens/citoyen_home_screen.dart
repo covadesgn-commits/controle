@@ -110,13 +110,29 @@ class CitoyenHomeScreen extends ConsumerWidget {
                   child: ListView(
                     padding: const EdgeInsets.all(24.0),
                     children: [
-                      const Text(
-                        'Actions récentes',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Actions récentes',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => context.push('/citoyen/signalements'),
+                            child: const Text(
+                              'Voir tout',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
                       recentActions.when(
@@ -133,11 +149,21 @@ class CitoyenHomeScreen extends ConsumerWidget {
                             );
                           }
                           return Column(
-                            children: actions.map((action) => _ActivityCard(
-                              type: action['type'],
-                              description: action['description'],
-                              date: action['date'],
-                            )).toList(),
+                            children: actions.map((action) {
+                              final isReport = action['type'] == 'Signalement' &&
+                                  action['report'] is Map<String, dynamic>;
+                              return _ActivityCard(
+                                type: action['type'],
+                                description: action['description'],
+                                date: action['date'],
+                                onTap: isReport
+                                    ? () => context.push(
+                                          '/citoyen/signalements/detail',
+                                          extra: action['report'],
+                                        )
+                                    : null,
+                              );
+                            }).toList(),
                           );
                         },
                         loading: () => const Center(
@@ -230,11 +256,13 @@ class _ActivityCard extends StatelessWidget {
   final String type;
   final String description;
   final String? date;
+  final VoidCallback? onTap;
 
   const _ActivityCard({
     required this.type,
     required this.description,
     this.date,
+    this.onTap,
   });
 
   @override
@@ -253,7 +281,7 @@ class _ActivityCard extends StatelessWidget {
       } catch (_) {}
     }
 
-    return Container(
+    final card = Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
@@ -265,13 +293,25 @@ class _ActivityCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            type,
-            style: const TextStyle(
-              color: AppColors.primary,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  type,
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (onTap != null)
+                const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
+            ],
           ),
           const SizedBox(height: 4),
           Text(
@@ -291,6 +331,17 @@ class _ActivityCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+
+    if (onTap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: card,
       ),
     );
   }
