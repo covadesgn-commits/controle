@@ -62,10 +62,26 @@ class CitoyenHomeScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Row(
+                    Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        NotificationBadgeIcon(
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.getSurfaceColor(context),
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            icon: const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 22,
+                              color: AppColors.textPrimary,
+                            ),
+                            tooltip: 'Messages',
+                            onPressed: () => context.push('/conversations'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const NotificationBadgeIcon(
                           targetRoute: '/notifications',
                           inCircleContainer: true,
                         ),

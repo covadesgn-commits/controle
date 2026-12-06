@@ -160,6 +160,14 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
               const NotificationBadgeIcon(
                 targetRoute: '/pme_notifications',
               ),
+              IconButton(
+                icon: Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: AppColors.getTextPrimaryColor(context),
+                ),
+                tooltip: 'Messages',
+                onPressed: () => context.push('/conversations'),
+              ),
               const SizedBox(width: 4),
               PopupMenuButton<String>(
                 icon: Icon(
