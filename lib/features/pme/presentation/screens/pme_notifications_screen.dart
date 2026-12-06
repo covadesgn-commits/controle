@@ -174,6 +174,6 @@ class PmeNotificationsScreen extends ConsumerWidget {
 
   String _formatDate(DateTime date) {
     // Simple formatter for Guinea context if needed, but standard is fine
-    return "\${date.day.toString().padLeft(2, '0')}/\${date.month.toString().padLeft(2, '0')}/\${date.year} \${date.hour}:\${date.minute.toString().padLeft(2, '0')}";
+    return "${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}";
   }
 }
