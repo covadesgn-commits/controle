@@ -1,29 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/citoyen_repository.dart';
 
-final recentReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final recentReportsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getRecentReports();
 });
 
-final recentSubscriptionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final recentSubscriptionsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getRecentSubscriptions();
 });
 
-final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  // Use .future to wait for initial data without manual watch(provider.future)
-  // or use ref.watch and handle AsyncValue.
-  // We'll use watch and check for data.
-  final reportsAsync = ref.watch(recentReportsProvider);
-  final subsAsync = ref.watch(recentSubscriptionsProvider);
-
-  if (reportsAsync is AsyncLoading || subsAsync is AsyncLoading) {
-    return []; // Return empty during load or handle in UI
-  }
-
-  final reports = reportsAsync.value ?? [];
-  final subs = subsAsync.value ?? [];
+final recentActionsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  // Attendre les deux sources au lieu de renvoyer [] pendant le chargement :
+  // sinon l'accueil affiche "Aucune action récente" alors que les données
+  // arrivent, et un 401 transitoire (token pas encore propagé, avalé par le
+  // repository) fige ce [] jusqu'au redémarrage à froid.
+  final reports = await ref.watch(recentReportsProvider.future);
+  final subs = await ref.watch(recentSubscriptionsProvider.future);
 
   final List<Map<String, dynamic>> combined = [];
 
