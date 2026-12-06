@@ -19,7 +19,12 @@ class UsineProfilScreen extends ConsumerWidget {
         final String phone = profile['phone'] ?? 'Non renseigné';
         final factoryInfo = profile['factory_info'];
         final String factoryName = factoryInfo?['factoryname'] ?? 'Usine sans nom';
-        final String address = factoryInfo?['address'] ?? 'Conakry, Guinée';
+        final factoryInfoCamel = profile['factoryInfo'];
+        final userLocation = profile['location'];
+        final String address = factoryInfo?['address'] ??
+            factoryInfoCamel?['address'] ??
+            userLocation?['address'] ??
+            'Labé Centre, Guinée';
         final String industryType = factoryInfo?['industrytype'] ?? 'Transformation';
         final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
 

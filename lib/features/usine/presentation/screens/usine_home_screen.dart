@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../providers/usine_providers.dart';
@@ -52,8 +53,13 @@ class UsineHomeScreen extends ConsumerWidget {
                 data: (profile) {
                   final name = profile['name'] ?? profile['businessName'] ?? 'Unité de Valorisation';
                   final location = profile['location'] as Map<String, dynamic>?;
-                  final commune = location?['commune'] ?? profile['location_commune'] ?? 'Ratoma';
-                  final city = location?['city'] ?? profile['location_city'] ?? 'Conakry';
+                  final commune = location?['commune'] ??
+                      profile['location_commune'] ??
+                      GuineaGeography.defaultCommune;
+                  // La ville n'est pas stockée dans le profil : elle se déduit de la commune.
+                  final city = location?['city'] ??
+                      profile['location_city'] ??
+                      GuineaGeography.cityForCommuneOrDefault(commune);
 
                   return Container(
                     width: double.infinity,

@@ -166,9 +166,9 @@ class MairieRepository {
           'name': u['name'] ?? 'Responsable mairie',
           'email': u['email'],
           'phone': u['phone'],
-          'mairie_name': info['commune'] ?? 'Mairie de Conakry',
+          'mairie_name': info['commune'] ?? 'Mairie de Labé Centre',
           'address': u['location']?['address'] ?? 'Adresse non renseignée',
-          'commune': info['commune'] ?? u['location']?['commune'] ?? 'Conakry',
+          'commune': info['commune'] ?? u['location']?['commune'] ?? 'Labé Centre',
           'role_label': 'Compte Mairie',
         };
       }
@@ -177,9 +177,9 @@ class MairieRepository {
       'name': 'Responsable mairie',
       'email': '',
       'phone': '+224 ...',
-      'mairie_name': 'Mairie de Conakry',
+      'mairie_name': 'Mairie de Labé Centre',
       'address': 'Adresse non renseignée',
-      'commune': 'Conakry',
+      'commune': 'Labé Centre',
       'role_label': 'Compte Mairie',
     };
   }

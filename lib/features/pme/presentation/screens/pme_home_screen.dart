@@ -774,7 +774,7 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
                         child: const Icon(Icons.delete_outline, color: AppColors.primary, size: 20),
                       ),
                       title: Text(
-                        '${r.category[0].toUpperCase()}${r.category.substring(1)} • ${r.commune ?? 'Ratoma'}',
+                        '${r.category[0].toUpperCase()}${r.category.substring(1)} • ${r.commune ?? 'Labé Centre'}',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       subtitle: Text(

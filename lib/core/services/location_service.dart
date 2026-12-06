@@ -1,7 +1,8 @@
  import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import '../constants/guinea_geography.dart';
 
-/// Résultat de la géolocalisation d'un citoyen à Conakry.
+/// Résultat de la géolocalisation d'un citoyen en Guinée (pilote Labé).
 class CitizenLocation {
   final double latitude;
   final double longitude;
@@ -20,6 +21,11 @@ class CitizenLocation {
 
 /// Service centralisé de géolocalisation — GPS uniquement, pas de saisie manuelle.
 class LocationService {
+  /// Toutes les communes de Guinée (la détection ne se limite plus à Conakry).
+  static List<String> get guineaCommunes =>
+      GuineaGeography.citiesAndCommunes.values.expand((c) => c).toList();
+
+  /// Communes de Conakry (conservé pour compatibilité).
   static const List<String> conakryCommunes = [
     'Kaloum',
     'Dixinn',
@@ -73,7 +79,7 @@ class LocationService {
 
   Future<({String commune, String? quartier, String? administrativeAddress})>
       _resolveAdministrativeArea(Position position) async {
-    String commune = 'Ratoma';
+    String commune = GuineaGeography.defaultCommune;
     String? quartier;
     String? administrativeAddress;
 
@@ -92,7 +98,7 @@ class LocationService {
         ].where((s) => s != null && s.isNotEmpty).join(', ');
 
         final locality = place.locality ?? place.subAdministrativeArea;
-        for (final c in conakryCommunes) {
+        for (final c in guineaCommunes) {
           if (locality != null && locality.toLowerCase().contains(c.toLowerCase())) {
             commune = c;
             break;
@@ -100,24 +106,33 @@ class LocationService {
         }
       }
     } catch (_) {
-      commune = _communeFromCoordinates(position.latitude);
+      commune = _communeFromCoordinates(position.latitude, position.longitude);
     }
 
     return (commune: commune, quartier: quartier, administrativeAddress: administrativeAddress);
   }
 
-  String _communeFromCoordinates(double latitude) {
+  String _communeFromCoordinates(double latitude, double longitude) {
+    // Zone du pilote : Labé (lat 11.0–11.6, lng -12.6–-12.0).
+    if (latitude >= 11.0 &&
+        latitude <= 11.6 &&
+        longitude >= -12.6 &&
+        longitude <= -12.0) {
+      return GuineaGeography.defaultCommune;
+    }
     if (latitude < 9.52) return 'Kaloum';
     if (latitude < 9.54) return 'Dixinn';
     if (latitude < 9.56) return 'Matam';
     if (latitude < 9.59) return 'Ratoma';
-    return 'Matoto';
+    if (latitude <= 10.0) return 'Matoto';
+    // Hors des zones connues (ex. GPS d'émulateur) : repli pilote, pas Matoto.
+    return GuineaGeography.defaultCommune;
   }
 
-  /// Extrait une commune de Conakry depuis un texte libre (prestation événementielle).
+  /// Extrait une commune de Guinée depuis un texte libre (prestation événementielle).
   static String? extractCommuneFromText(String text) {
     final normalized = text.trim().toLowerCase();
-    for (final commune in conakryCommunes) {
+    for (final commune in guineaCommunes) {
       if (normalized.contains(commune.toLowerCase())) {
         return commune;
       }

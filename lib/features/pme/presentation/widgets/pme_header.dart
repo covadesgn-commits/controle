@@ -52,7 +52,7 @@ class PmeHeader extends ConsumerWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          profile?.locationAddress ?? 'Conakry, Guinée',
+                          profile?.locationAddress ?? 'Labé Centre, Guinée',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.textSecondary,

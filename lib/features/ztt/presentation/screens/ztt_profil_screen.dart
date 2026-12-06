@@ -25,7 +25,13 @@ class ZttProfilScreen extends ConsumerWidget {
         data: (profile) {
           final String name = profile['name'] ?? 'Zone de Transit';
           final String phone = profile['phone'] ?? 'Non renseigné';
-          final String address = profile['location_address'] ?? 'Conakry, Guinée';
+          final userLocation = profile['location'];
+          final String address = profile['location_address'] ??
+              userLocation?['address'] ??
+              (userLocation?['commune'] != null
+                  ? '${userLocation?['commune']}, Guinée'
+                  : null) ??
+              'Labé Centre, Guinée';
           final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'Z';
 
           return SingleChildScrollView(

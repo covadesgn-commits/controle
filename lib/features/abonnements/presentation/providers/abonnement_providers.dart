@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/providers/location_provider.dart';
 import '../../../../core/services/token_storage_service.dart';
 import '../../data/models/abonnement_model.dart';
@@ -35,7 +36,7 @@ final availablePMEsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
     commune = location?.commune;
   }
 
-  final finalCommune = (commune != null && commune.isNotEmpty) ? commune : 'Kaloum';
+  final finalCommune = (commune != null && commune.isNotEmpty) ? commune : GuineaGeography.defaultCommune;
 
   return repository.getAvailablePMEs(
     commune: finalCommune,

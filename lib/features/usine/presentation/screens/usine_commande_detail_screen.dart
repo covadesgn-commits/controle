@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/usine_providers.dart';
 
@@ -76,8 +77,12 @@ class _UsineCommandeDetailScreenState extends ConsumerState<UsineCommandeDetailS
     final clientName = buyer?['name'] ?? order['users']?['name'] ?? 'Client CoVaDeS';
     final clientPhone = buyer?['phone'] ?? shippingAddress?['phone'] ?? 'Non renseigné';
     final street = shippingAddress?['address'] ?? 'Adresse principale';
-    final commune = shippingAddress?['commune'] ?? buyer?['location']?['commune'] ?? 'Ratoma';
-    final city = shippingAddress?['city'] ?? buyer?['location']?['city'] ?? 'Conakry';
+    final commune = shippingAddress?['commune'] ??
+        buyer?['location']?['commune'] ??
+        GuineaGeography.defaultCommune;
+    final city = shippingAddress?['city'] ??
+        buyer?['location']?['city'] ??
+        GuineaGeography.cityForCommuneOrDefault(commune);
 
     final paymentMethod = order['paymentMethod'] ?? 'orange_money';
     final paymentRef = order['paymentReference'] ?? '';
