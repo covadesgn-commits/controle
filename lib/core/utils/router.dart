@@ -36,6 +36,9 @@ import '../../features/mairie/presentation/screens/mairie_pmes_screen.dart';
 import '../../features/mairie/presentation/screens/mairie_suivi_screen.dart';
 import '../../features/mairie/presentation/screens/mairie_ztts_screen.dart';
 
+// Admin Screens
+import '../../features/admin/presentation/screens/admin_home_screen.dart';
+
 // Shared & Chat Screens
 import '../../shared/screens/chat_screen.dart';
 import '../../shared/screens/chat_conversations_screen.dart';
@@ -76,6 +79,7 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 String _getHomeRouteForRole(String? role) {
   final r = role?.toLowerCase() ?? 'citizen';
   if (r == 'mairie') return '/mairie';
+  if (r == 'admin') return '/admin';
   if (r == 'usine' || r == 'factory') return '/usine';
   if (r == 'pme') return '/dashboard-pme';
   if (r == 'ztt') return '/dashboard-ztt';
@@ -376,6 +380,10 @@ final goRouter = GoRouter(
       path: '/dashboard-ztt/form',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const ZttSortingFormScreen(),
+    ),
+    GoRoute(
+      path: '/admin',
+      builder: (context, state) => const AdminHomeScreen(),
     ),
     GoRoute(
       path: '/main',
