@@ -59,6 +59,7 @@ import '../../features/pme/presentation/screens/pme_map_screen.dart';
 import '../../features/pme/presentation/screens/pme_signalement_detail_screen.dart';
 import '../../features/pme/presentation/screens/pme_clients_screen.dart';
 import '../../features/pme/presentation/screens/pme_entreprise_screen.dart';
+import '../../features/pme/presentation/screens/pme_collectors_screen.dart';
 import '../../features/pme/presentation/screens/pme_notifications_screen.dart';
 import '../../features/pme/presentation/screens/pme_signalements_screen.dart';
 import '../../features/pme/presentation/screens/pme_finances_screen.dart';
@@ -384,6 +385,11 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/forgot-password',
       builder: (context, state) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: '/dashboard-pme/collecteurs',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const PmeCollectorsScreen(),
     ),
     GoRoute(
       path: '/verify-otp',

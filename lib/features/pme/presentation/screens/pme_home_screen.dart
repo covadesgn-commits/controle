@@ -41,6 +41,7 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
     final reportsAsync = ref.watch(wasteReportsProvider);
     final statsAsync = ref.watch(pmeStatsProvider);
     final clientsAsync = ref.watch(pmeClientsProvider);
+    final collectorsAsync = ref.watch(pmeCollectorsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
@@ -97,7 +98,7 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
                       const SizedBox(height: 24),
 
                       // Quick Operations Card
-                      _buildQuickActions(reportsAsync, clientsAsync),
+                      _buildQuickActions(reportsAsync, clientsAsync, collectorsAsync),
                       const SizedBox(height: 24),
 
                       // Signalements récents de la commune
@@ -617,45 +618,66 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
     );
   }
 
-  Widget _buildQuickActions(AsyncValue<List<WasteReport>> reportsAsync, AsyncValue<List<PmeClient>> clientsAsync) {
+  Widget _buildQuickActions(AsyncValue<List<WasteReport>> reportsAsync, AsyncValue<List<PmeClient>> clientsAsync, AsyncValue<List<PmeCollector>> collectorsAsync) {
     final reports = reportsAsync.value ?? [];
     final pendingCount = reports.where((r) {
       final s = r.status.toLowerCase();
       return s == 'reçu' || s == 'recu' || s == 'acceptée' || s == 'accepté';
     }).length;
     final clientsCount = clientsAsync.value?.length ?? 0;
+    final collectorsCount = collectorsAsync.value?.length ?? 0;
 
-    return Row(
+    return Column(
       children: [
-        // Action: Signalements de la commune
-        Expanded(
-          child: _buildActionTile(
-            title: 'Signalements',
-            subtitle: '$pendingCount en attente',
-            icon: Icons.assignment_outlined,
-            badgeCount: pendingCount,
-            onTap: () => context.push('/dashboard-pme/signalements'),
-          ),
+        Row(
+          children: [
+            // Action: Signalements de la commune
+            Expanded(
+              child: _buildActionTile(
+                title: 'Signalements',
+                subtitle: '$pendingCount en attente',
+                icon: Icons.assignment_outlined,
+                badgeCount: pendingCount,
+                onTap: () => context.push('/dashboard-pme/signalements'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Action: Carte des collectes
+            Expanded(
+              child: _buildActionTile(
+                title: 'Carte collectes',
+                subtitle: 'Points GPS',
+                icon: Icons.map_outlined,
+                onTap: () => context.go('/dashboard-pme/carte'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Action: Clients
+            Expanded(
+              child: _buildActionTile(
+                title: 'Mes Abonnés',
+                subtitle: '$clientsCount ménages',
+                icon: Icons.people_outline,
+                onTap: () => context.go('/dashboard-pme/clients'),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        // Action: Carte des collectes
-        Expanded(
-          child: _buildActionTile(
-            title: 'Carte collectes',
-            subtitle: 'Points GPS',
-            icon: Icons.map_outlined,
-            onTap: () => context.go('/dashboard-pme/carte'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        // Action: Clients
-        Expanded(
-          child: _buildActionTile(
-            title: 'Mes Abonnés',
-            subtitle: '$clientsCount ménages',
-            icon: Icons.people_outline,
-            onTap: () => context.go('/dashboard-pme/clients'),
-          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            // Action: Collecteurs
+            Expanded(
+              child: _buildActionTile(
+                title: 'Mes Collecteurs',
+                subtitle: '$collectorsCount dans l’équipe',
+                icon: Icons.groups_outlined,
+                onTap: () => context.push('/dashboard-pme/collecteurs'),
+              ),
+            ),
+            const Expanded(child: SizedBox.shrink()),
+            const Expanded(child: SizedBox.shrink()),
+          ],
         ),
       ],
     );

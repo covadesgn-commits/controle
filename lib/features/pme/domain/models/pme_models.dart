@@ -82,6 +82,36 @@ class PmeProfile {
   }
 }
 
+// ─── PME Collector ──────────────────────────────────────────────────────────
+/// Collecteur rattaché à la PME (GET /api/pme/collectors).
+/// L'API renvoie nom, téléphone, email et rôle ; ni zone ni statut ne sont
+/// exposés par cet endpoint.
+class PmeCollector {
+  final String id;
+  final String name;
+  final String? phone;
+  final String? email;
+  final String role;
+
+  PmeCollector({
+    required this.id,
+    required this.name,
+    this.phone,
+    this.email,
+    this.role = 'collector',
+  });
+
+  factory PmeCollector.fromJson(Map<String, dynamic> json) {
+    return PmeCollector(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      name: (json['name'] ?? 'Collecteur').toString(),
+      phone: json['phone']?.toString(),
+      email: json['email']?.toString(),
+      role: (json['role'] ?? 'collector').toString(),
+    );
+  }
+}
+
 // ─── PME Client (citizen subscriber) ────────────────────────────────────────
 class PmeClient {
   final String id;          // citizen user id
