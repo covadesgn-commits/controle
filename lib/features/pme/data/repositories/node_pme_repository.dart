@@ -106,7 +106,7 @@ class NodePmeRepository implements PmeRepository {
   @override
   Future<List<PmePaymentHistoryItem>> getPaymentHistory() async {
     try {
-      final response = await _apiClient.get('/api/payments');
+      final response = await _apiClient.get('/api/pme/payments');
       if (response.data['success'] == true && response.data['data'] != null) {
         final list = response.data['data'] as List;
         return list.map((json) => PmePaymentHistoryItem.fromJson(json)).toList();
