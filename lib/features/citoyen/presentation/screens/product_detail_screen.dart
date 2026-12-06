@@ -462,7 +462,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       onPressed: isAvailable
                           ? () {
                               ref.read(cartProvider.notifier).addItem(product, quantity: _quantity);
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              final messenger = ScaffoldMessenger.of(context);
+                              messenger.hideCurrentSnackBar();
+                              messenger.showSnackBar(
                                 SnackBar(
                                   content: Text('$_quantity x $title ajouté(s) au panier !'),
                                   backgroundColor: AppColors.primary,
