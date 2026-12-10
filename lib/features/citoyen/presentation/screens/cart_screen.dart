@@ -21,8 +21,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   final _phoneController = TextEditingController();
   final _omPhoneController = TextEditingController();
 
-  String _selectedCity = 'Conakry';
-  String _selectedCommune = 'Ratoma';
+  String _selectedCity = GuineaGeography.defaultCity;
+  String _selectedCommune = GuineaGeography.defaultCommune;
   String _selectedPaymentMethod = 'orange_money'; // 'orange_money' or 'cash_on_delivery'
   bool _isSubmitting = false;
   bool _profileLoaded = false;
@@ -48,9 +48,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     }
     if (profile['location_commune'] != null) {
       final userCommune = profile['location_commune'].toString();
-      final communes = GuineaGeography.citiesAndCommunes[_selectedCity] ?? [];
-      if (communes.contains(userCommune)) {
-        _selectedCommune = userCommune;
+      // La ville se déduit de la commune : le profil ne stocke pas la ville,
+      // donc chercher « Labé Centre » dans les communes de Conakry échouait
+      // et laissait le défaut Ratoma.
+      final userCity = profile['location_city']?.toString() ??
+          GuineaGeography.cityForCommune(userCommune);
+      if (userCity != null) {
+        _selectedCity = userCity;
+        final communes = GuineaGeography.citiesAndCommunes[userCity] ?? [];
+        if (communes.contains(userCommune)) {
+          _selectedCommune = userCommune;
+        }
       }
     }
   }

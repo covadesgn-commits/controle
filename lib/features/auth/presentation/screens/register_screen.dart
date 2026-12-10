@@ -28,8 +28,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  String _selectedCity = 'Conakry';
-  String _selectedCommune = 'Kaloum';
+  String _selectedCity = GuineaGeography.defaultCity;
+  String _selectedCommune = GuineaGeography.defaultCommune;
   
   bool _isLoading = false;
   bool _isLocating = false;

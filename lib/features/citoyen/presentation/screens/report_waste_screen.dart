@@ -2,7 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/providers/location_provider.dart';
+import '../../../../core/services/token_storage_service.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../data/repositories/citoyen_repository.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -34,6 +36,11 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
   double _lng = 0.0;
   String? _detectedCommune;
   String? _detectedQuartier;
+
+  /// Commune et coordonnées du profil (repli quand le GPS n'est pas activé).
+  String? _profileCommune;
+  double? _profileLat;
+  double? _profileLng;
 
   final ImagePicker _picker = ImagePicker();
 
@@ -176,7 +183,24 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
     try {
       final repo = ref.read(citoyenRepositoryProvider);
 
-      final finalCommune = _detectedCommune ?? 'Ratoma';
+      final finalCommune = _detectedCommune ??
+          _profileCommune ??
+          GuineaGeography.defaultCommune;
+      // Coordonnées : GPS si valides et en Guinée, sinon celles du profil,
+      // sinon le centre de la zone pilote — jamais [0, 0].
+      var finalLat = _lat;
+      var finalLng = _lng;
+      if (!GuineaGeography.isInGuinea(finalLat, finalLng)) {
+        if (_profileLat != null &&
+            _profileLng != null &&
+            GuineaGeography.isInGuinea(_profileLat!, _profileLng!)) {
+          finalLat = _profileLat!;
+          finalLng = _profileLng!;
+        } else {
+          finalLat = GuineaGeography.pilotLatitude;
+          finalLng = GuineaGeography.pilotLongitude;
+        }
+      }
 
       await repo.reportWaste(
         category: _category,
@@ -186,8 +210,8 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
         address: _addressController.text.isEmpty ? "Position détectée" : _addressController.text,
         commune: finalCommune,
         quartier: _detectedQuartier,
-        lat: _lat,
-        lng: _lng,
+        lat: finalLat,
+        lng: finalLng,
         imageFile: _selectedImage!,
         audioFile: _recordedAudio,
         audioDurationSeconds: _audioDuration,
@@ -231,6 +255,31 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
   void initState() {
     super.initState();
     _checkLostData();
+    _loadProfileLocation();
+  }
+
+  /// Charge la commune et les coordonnées enregistrées dans le profil, pour
+  /// ne jamais envoyer un signalement avec la commune par défaut « Ratoma »
+  /// et des coordonnées [0, 0] quand l'usager n'active pas le GPS.
+  Future<void> _loadProfileLocation() async {
+    final userData = await TokenStorageService.getUserData();
+    final loc = userData?['location'];
+    if (loc is Map) {
+      final coords = loc['coordinates'];
+      double? lat;
+      double? lng;
+      if (coords is List && coords.length >= 2) {
+        lng = (coords[0] as num?)?.toDouble();
+        lat = (coords[1] as num?)?.toDouble();
+      }
+      if (mounted) {
+        setState(() {
+          _profileCommune = loc['commune']?.toString();
+          _profileLat = lat;
+          _profileLng = lng;
+        });
+      }
+    }
   }
 
   Future<void> _checkLostData() async {

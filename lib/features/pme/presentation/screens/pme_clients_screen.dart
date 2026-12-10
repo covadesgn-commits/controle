@@ -370,7 +370,7 @@ class _PmeClientsScreenState extends ConsumerState<PmeClientsScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  client.address ?? 'Commune Ratoma • Adresse non précisée',
+                  client.address ?? 'Labé Centre • Adresse non précisée',
                   style: TextStyle(color: AppColors.getTextSecondaryColor(context), fontSize: 12),
                   overflow: TextOverflow.ellipsis,
                 ),

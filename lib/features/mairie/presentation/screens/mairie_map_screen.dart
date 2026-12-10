@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/mairie_providers.dart';
 import '../../domain/models/mairie_map_marker.dart';
@@ -15,9 +16,16 @@ class MairieMapScreen extends ConsumerStatefulWidget {
 }
 
 class _MairieMapScreenState extends ConsumerState<MairieMapScreen> {
-  final LatLng _defaultCenter = const LatLng(9.5350, -13.6773); // Conakry
+  final LatLng _defaultCenter = const LatLng(
+    GuineaGeography.pilotLatitude,
+    GuineaGeography.pilotLongitude,
+  ); // Labé Centre (zone pilote)
   final MapController _mapController = MapController();
   LatLng? _currentPosition;
+
+  /// L'ajustement de la vue sur les marqueurs n'est fait qu'une fois, au
+  /// premier chargement.
+  bool _didFitMarkers = false;
 
   @override
   void initState() {
@@ -34,6 +42,10 @@ class _MairieMapScreenState extends ConsumerState<MairieMapScreen> {
       
       if (permission == LocationPermission.whileInUse || permission == LocationPermission.always) {
         final position = await Geolocator.getCurrentPosition();
+        // GPS d'émulateur ou position aberrante : on reste sur la zone pilote.
+        if (!GuineaGeography.isInGuinea(position.latitude, position.longitude)) {
+          return;
+        }
         if (mounted) {
           setState(() {
             _currentPosition = LatLng(position.latitude, position.longitude);
@@ -42,6 +54,34 @@ class _MairieMapScreenState extends ConsumerState<MairieMapScreen> {
         }
       }
     } catch (_) {}
+  }
+
+  /// Centre la carte sur les marqueurs géolocalisés de la zone (une fois).
+  /// Les marqueurs sans coordonnées ([0, 0]) et ceux hors zone sont ignorés.
+  void _fitMarkersOnLoad(List<LatLng> points) {
+    if (_didFitMarkers) return;
+    final validPoints = points
+        .where((p) =>
+            (p.latitude != 0.0 || p.longitude != 0.0) &&
+            GuineaGeography.isNearPilotCenter(p.latitude, p.longitude))
+        .toList();
+    if (validPoints.isEmpty) return;
+    _didFitMarkers = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        if (validPoints.length == 1) {
+          _mapController.move(validPoints.first, 14);
+        } else {
+          _mapController.fitCamera(
+            CameraFit.bounds(
+              bounds: LatLngBounds.fromPoints(validPoints),
+              padding: const EdgeInsets.all(48),
+            ),
+          );
+        }
+      } catch (_) {}
+    });
   }
 
   void _showMarkerDetails(MairieMapMarker marker) {
@@ -205,7 +245,9 @@ class _MairieMapScreenState extends ConsumerState<MairieMapScreen> {
       body: Stack(
         children: [
           markersAsync.when(
-            data: (markers) => FlutterMap(
+            data: (markers) {
+              _fitMarkersOnLoad(markers.map((m) => m.position).toList());
+              return FlutterMap(
               mapController: _mapController,
               options: MapOptions(
                 initialCenter: _currentPosition ?? _defaultCenter,
@@ -255,7 +297,8 @@ class _MairieMapScreenState extends ConsumerState<MairieMapScreen> {
                   }).toList(),
                 ),
               ],
-            ),
+              );
+            },
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text('Erreur: $e')),
           ),

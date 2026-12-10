@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/constants/subscription_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/error_handler.dart';
@@ -15,8 +16,8 @@ class PmeSubscriptionScreen extends ConsumerStatefulWidget {
 }
 
 class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
-  String _userCommune = 'Kaloum';
-  String _userCity = 'Conakry';
+  String _userCommune = GuineaGeography.defaultCommune;
+  String _userCity = GuineaGeography.defaultCity;
 
   @override
   void initState() {
@@ -29,11 +30,20 @@ class _PmeSubscriptionScreenState extends ConsumerState<PmeSubscriptionScreen> {
     if (userData != null && mounted) {
       setState(() {
         if (userData['location'] is Map) {
-          _userCommune = userData['location']['commune']?.toString() ?? 'Kaloum';
-          _userCity = userData['location']['city']?.toString() ?? 'Conakry';
+          final commune = userData['location']['commune']?.toString();
+          _userCommune = (commune != null && commune.isNotEmpty)
+              ? commune
+              : GuineaGeography.defaultCommune;
+          // La ville n'est pas stockée dans le profil : elle se déduit de la commune.
+          _userCity = userData['location']['city']?.toString() ??
+              GuineaGeography.cityForCommuneOrDefault(_userCommune);
         } else {
-          _userCommune = userData['commune']?.toString() ?? 'Kaloum';
-          _userCity = userData['city']?.toString() ?? 'Conakry';
+          final commune = userData['commune']?.toString();
+          _userCommune = (commune != null && commune.isNotEmpty)
+              ? commune
+              : GuineaGeography.defaultCommune;
+          _userCity = userData['city']?.toString() ??
+              GuineaGeography.cityForCommuneOrDefault(_userCommune);
         }
       });
     }

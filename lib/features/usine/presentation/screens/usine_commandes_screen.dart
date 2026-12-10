@@ -80,7 +80,7 @@ class UsineCommandesScreen extends ConsumerWidget {
                 final buyer = order['buyer'] as Map<String, dynamic>?;
                 final client = buyer?['name'] ?? order['users']?['name'] ?? 'Client CoVaDeS';
                 final phone = buyer?['phone'] ?? order['shippingAddress']?['phone'] ?? '';
-                final commune = order['shippingAddress']?['commune'] ?? buyer?['location']?['commune'] ?? 'Conakry';
+                final commune = order['shippingAddress']?['commune'] ?? buyer?['location']?['commune'] ?? 'Labé Centre';
 
                 final items = (order['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
                 final itemNames = items.map((it) => '${it['quantity'] ?? 1}x ${it['name'] ?? 'Article'}').join(', ');

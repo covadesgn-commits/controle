@@ -101,7 +101,7 @@ class MairieDashboardScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  profile?['name'] ?? 'Mairie de Ratoma',
+                  profile?['name'] ?? 'Mairie de Labé Centre',
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,

@@ -246,7 +246,7 @@ class CitoyenOrdersScreen extends ConsumerWidget {
                                       const SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
-                                          '${shipping['commune'] ?? 'Conakry'} - ${shipping['address'] ?? ''}',
+                                          '${shipping['commune'] ?? 'Labé Centre'} - ${shipping['address'] ?? ''}',
                                           style: TextStyle(fontSize: 11, color: AppColors.getTextSecondaryColor(context)),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,

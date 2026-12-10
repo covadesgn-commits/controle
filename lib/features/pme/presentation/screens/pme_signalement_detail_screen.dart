@@ -90,7 +90,7 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
       _priority = 'Moyenne';
       _currentStatus = 'reçu';
       _address = 'Zone locale';
-      _commune = 'Ratoma';
+      _commune = 'Labé Centre';
       _quartier = '';
       _citoyenName = 'Citoyen';
       _citoyenPhone = null;

@@ -6,6 +6,7 @@ import 'package:mobile/features/ztt/domain/models/factory_model.dart';
 import 'package:mobile/features/ztt/presentation/providers/ztt_providers.dart';
 import 'package:mobile/features/ztt/domain/models/ztt_report.dart';
 import '../../../../core/utils/error_handler.dart';
+import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class ZttSortingFormScreen extends ConsumerStatefulWidget {
@@ -29,13 +30,10 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
     'Sans intérêt': TextEditingController(),
   };
 
+  // Lieux de tri de la zone pilote (Labé) : Hafia est le quartier pilote.
   final List<String> _lieux = [
     'Sélectionner un lieu',
-    'Ratoma',
-    'Matoto',
-    'Kaloum',
-    'Dixinn',
-    'Matam'
+    ...GuineaGeography.labeSortingPlaces,
   ];
 
   String _selectedLieu = 'Sélectionner un lieu';

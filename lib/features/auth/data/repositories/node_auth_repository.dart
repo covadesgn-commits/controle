@@ -57,8 +57,8 @@ class NodeAuthRepository implements AuthRepository {
                  email.split('@').first;
     final phone = metadata?['phone'] ?? metadata?['contact_phone'] ?? '0000000000';
     final role = metadata?['role'] ?? 'citizen';
-    final city = metadata?['location_city'] ?? metadata?['city'] ?? 'Conakry';
-    final commune = metadata?['location_commune'] ?? metadata?['commune'] ?? 'Kaloum';
+    final city = metadata?['location_city'] ?? metadata?['city'] ?? 'Labé';
+    final commune = metadata?['location_commune'] ?? metadata?['commune'] ?? 'Labé Centre';
     final quartier = metadata?['location_quartier'] ?? metadata?['quartier'] ?? '';
     final address = metadata?['location_address'] ?? (quartier.isNotEmpty ? '$quartier, $commune' : commune);
 

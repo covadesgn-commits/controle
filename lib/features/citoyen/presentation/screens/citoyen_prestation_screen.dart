@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/guinea_geography.dart';
+import '../../../../core/services/token_storage_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
@@ -18,8 +19,8 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
   final _peopleController = TextEditingController();
   final _precisionAddressController = TextEditingController();
 
-  String _selectedCity = 'Conakry';
-  String _selectedCommune = 'Kaloum';
+  String _selectedCity = GuineaGeography.defaultCity;
+  String _selectedCommune = GuineaGeography.defaultCommune;
 
   String? _selectedEvent;
   String? _selectedConsumption;
@@ -41,6 +42,30 @@ class _CitoyenPrestationScreenState extends ConsumerState<CitoyenPrestationScree
     {'title': 'Boissons en verre', 'icon': Icons.wine_bar_outlined},
     {'title': 'Mixte / Tout déchet', 'icon': Icons.restaurant_outlined},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfileLocation();
+  }
+
+  /// Pré-remplit ville/commune depuis le profil (Labé Centre pour le pilote)
+  /// au lieu des défauts Conakry/Kaloum, qui menaient à « Aucune PME disponible ».
+  Future<void> _loadProfileLocation() async {
+    final userData = await TokenStorageService.getUserData();
+    final loc = userData?['location'];
+    if (loc is Map && mounted) {
+      final commune = loc['commune']?.toString();
+      final city = loc['city']?.toString() ??
+          GuineaGeography.cityForCommune(commune);
+      setState(() {
+        if (commune != null && commune.isNotEmpty) {
+          _selectedCommune = commune;
+        }
+        if (city != null && city.isNotEmpty) _selectedCity = city;
+      });
+    }
+  }
 
   @override
   void dispose() {

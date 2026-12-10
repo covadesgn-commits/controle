@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/pme_providers.dart';
 
@@ -19,6 +20,17 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
   final MapController _mapController = MapController();
   LatLng? _currentPosition;
   bool _isLoadingLocation = false;
+
+  /// Centre de la zone d'exploitation du pilote (Labé) : la carte ne part
+  /// plus du GPS de l'appareil ni de Conakry.
+  static const LatLng _zoneCenter = LatLng(
+    GuineaGeography.pilotLatitude,
+    GuineaGeography.pilotLongitude,
+  );
+
+  /// L'ajustement de la vue sur les marqueurs n'est fait qu'une fois, au
+  /// premier chargement des signalements.
+  bool _didFitMarkers = false;
 
   @override
   void initState() {
@@ -69,10 +81,24 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
       }
 
       final position = await Geolocator.getCurrentPosition();
+      if (!mounted) return;
+      setState(() => _isLoadingLocation = false);
+      // Le GPS de l'émulateur (ou une position aberrante) ne doit jamais
+      // sortir la carte de la zone d'exploitation : on ne recentre que si
+      // la position est en Guinée, sinon on reste sur Labé.
+      if (!GuineaGeography.isInGuinea(position.latitude, position.longitude)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Position GPS hors Guinée — carte centrée sur votre zone (Labé).'),
+            ),
+          );
+        }
+        return;
+      }
       if (mounted) {
         setState(() {
           _currentPosition = LatLng(position.latitude, position.longitude);
-          _isLoadingLocation = false;
         });
         _mapController.move(_currentPosition!, 14);
       }
@@ -81,6 +107,35 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
         setState(() => _isLoadingLocation = false);
       }
     }
+  }
+
+  /// Centre la carte sur les signalements géolocalisés de la zone (une fois).
+  /// Les signalements sans coordonnées ([0, 0]) et ceux hors zone sont ignorés :
+  /// ils ne doivent pas envoyer la vue dans le golfe de Guinée ou à Conakry.
+  void _fitMarkersOnLoad(List<LatLng> points) {
+    if (_didFitMarkers) return;
+    final validPoints = points
+        .where((p) =>
+            (p.latitude != 0.0 || p.longitude != 0.0) &&
+            GuineaGeography.isNearPilotCenter(p.latitude, p.longitude))
+        .toList();
+    if (validPoints.isEmpty) return;
+    _didFitMarkers = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        if (validPoints.length == 1) {
+          _mapController.move(validPoints.first, 14);
+        } else {
+          _mapController.fitCamera(
+            CameraFit.bounds(
+              bounds: LatLngBounds.fromPoints(validPoints),
+              padding: const EdgeInsets.all(48),
+            ),
+          );
+        }
+      } catch (_) {}
+    });
   }
 
   @override
@@ -146,30 +201,18 @@ class _PmeMapScreenState extends ConsumerState<PmeMapScreen> {
                 );
               }).toList();
 
+              _fitMarkersOnLoad(reports.map((r) => r.location).toList());
+
               return FlutterMap(
                 mapController: _mapController,
                 options: const MapOptions(
-                  initialCenter: LatLng(9.5092, -13.7122),
+                  initialCenter: _zoneCenter,
                   initialZoom: 13,
                 ),
                 children: [
                   TileLayer(
                     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.covades.app',
-                  ),
-                  const MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: LatLng(9.5092, -13.7122),
-                        width: 80,
-                        height: 80,
-                        child: Icon(
-                          Icons.location_on,
-                          color: AppColors.primary,
-                          size: 40,
-                        ),
-                      ),
-                    ],
                   ),
                   MarkerLayer(markers: markers),
                 ],
