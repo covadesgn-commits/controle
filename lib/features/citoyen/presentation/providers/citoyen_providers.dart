@@ -1,6 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/citoyen_repository.dart';
 
+final myReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final repository = ref.watch(citoyenRepositoryProvider);
+  return repository.getMyReports();
+});
+
 final recentReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getRecentReports();
@@ -35,6 +40,8 @@ final recentActionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
       'description': 'Déchets ${r["category"] ?? "divers"} signalé',
       'date': rawDate?.toString(),
       'status': r['status'],
+      'reportId': (r['_id'] ?? r['id'])?.toString(),
+      'report': r,
       'icon': 'delete_forever_outlined',
     });
   }

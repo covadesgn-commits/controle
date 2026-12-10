@@ -681,6 +681,14 @@ class _CitoyenProfilScreenState extends ConsumerState<CitoyenProfilScreen> {
                     children: [
                       _buildActionTile(
                         context,
+                        icon: Icons.delete_sweep_outlined,
+                        title: 'Mes signalements',
+                        subtitle: 'Suivre l\u2019avancement de mes signalements',
+                        onTap: () => context.push('/citoyen/signalements'),
+                      ),
+                      _divider(context),
+                      _buildActionTile(
+                        context,
                         icon: Icons.volunteer_activism_outlined,
                         title: 'Contribuer à CoVaDeS',
                         subtitle: 'Orange Money 621 84 61 71',

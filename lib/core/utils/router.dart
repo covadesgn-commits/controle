@@ -23,6 +23,8 @@ import '../../features/citoyen/presentation/screens/report_waste_screen.dart';
 import '../../features/citoyen/presentation/screens/product_detail_screen.dart';
 import '../../features/citoyen/presentation/screens/cart_screen.dart';
 import '../../features/citoyen/presentation/screens/citoyen_orders_screen.dart';
+import '../../features/citoyen/presentation/screens/citoyen_reports_screen.dart';
+import '../../features/citoyen/presentation/screens/citoyen_report_detail_screen.dart';
 import '../../features/abonnements/presentation/screens/subscription_summary_screen.dart';
 
 // Mairie Screens
@@ -465,6 +467,19 @@ final goRouter = GoRouter(
       path: '/citoyen/commandes',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const CitoyenOrdersScreen(),
+    ),
+    GoRoute(
+      path: '/citoyen/signalements',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const CitoyenReportsScreen(),
+    ),
+    GoRoute(
+      path: '/citoyen/signalements/detail',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) {
+        final report = state.extra as Map<String, dynamic>? ?? {};
+        return CitoyenReportDetailScreen(report: report);
+      },
     ),
     GoRoute(
       path: '/mairie/notifications',
