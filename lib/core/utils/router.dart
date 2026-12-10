@@ -313,10 +313,8 @@ final goRouter = GoRouter(
               routes: [
                  GoRoute(
                   path: 'details',
-                  builder: (context, state) {
-                    final extra = state.extra as Map<String, dynamic>?;
-                    return PmeSignalementDetailScreen(arguments: extra);
-                  },
+                  builder: (context, state) =>
+                      PmeSignalementDetailScreen(arguments: state.extra),
                 ),
               ],
             ),
