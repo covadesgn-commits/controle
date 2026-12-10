@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_client.dart';
 import '../services/realtime_notification_service.dart';
 import '../services/token_storage_service.dart';
+import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../shared/models/app_notification.dart';
 
 /// Cache léger alimenté par le temps réel Socket.io pour affichage immédiat.
@@ -20,6 +21,11 @@ final incomingRealtimeNotificationProvider = StreamProvider<AppNotification>((re
 /// Maintient un rafraîchissement de secours toutes les 60s si la connexion WebSocket est interrompue.
 final userNotificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
   final realtimeService = RealtimeNotificationService();
+
+  // Blocage 4 — cache de session : lié au compte connecté, ce provider se
+  // recalcule à chaque changement d'utilisateur au lieu de garder les
+  // notifications de la session précédente.
+  ref.watch(currentUserProvider);
 
   final subNew = realtimeService.onNewNotification.listen((_) {
     ref.invalidateSelf();

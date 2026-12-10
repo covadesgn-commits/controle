@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import '../../../../core/services/api_client.dart';
 import '../../../../core/services/realtime_notification_service.dart';
 import '../../../../core/services/token_storage_service.dart';
@@ -28,6 +29,19 @@ class NodeAuthRepository implements AuthRepository {
           return;
         }
       } catch (e) {
+        // Blocage 4 — token rejeté par le serveur (401) : la session est
+        // morte, on ne ressuscite pas l'ancien compte depuis le cache.
+        // Sans cela, l'appli affiche l'ancien utilisateur alors que le
+        // token est invalide, et le socket créé avec ce token mort
+        // retente ensuite en boucle (blocage 5). Une erreur réseau
+        // (pas de 401) garde le repli sur le cache, pour l'hors-ligne.
+        if (e is DioException && e.response?.statusCode == 401) {
+          await TokenStorageService.clearToken();
+          RealtimeNotificationService().disconnect();
+          _currentUser = null;
+          _authStateController.add(null);
+          return;
+        }
         // Token invalid or network issue, fallback to stored user data if any
         final cachedData = await TokenStorageService.getUserData();
         if (cachedData != null) {
@@ -112,6 +126,10 @@ class NodeAuthRepository implements AuthRepository {
 
       await TokenStorageService.saveUserData(jsonEncode(_currentUser!.toJson()));
       _authStateController.add(_currentUser);
+      // Blocage 5 — ré-authentification temps réel : détruire d'abord
+      // l'ancien socket (token précédent ou invalide) puis reconnecter
+      // avec le nouveau token.
+      RealtimeNotificationService().disconnect();
       unawaited(RealtimeNotificationService().connect(token: token));
       return _currentUser;
     }
@@ -187,6 +205,8 @@ class NodeAuthRepository implements AuthRepository {
           _currentUser = user;
           await TokenStorageService.saveUserData(jsonEncode(_currentUser!.toJson()));
           _authStateController.add(_currentUser);
+          // Blocage 5 — ré-authentification temps réel (voir signIn).
+          RealtimeNotificationService().disconnect();
           unawaited(RealtimeNotificationService().connect(token: token));
         }
       }

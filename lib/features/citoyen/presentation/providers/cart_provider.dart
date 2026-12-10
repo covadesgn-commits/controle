@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 
 class CartItem {
   final String productId;
@@ -160,5 +161,9 @@ class CartNotifier extends StateNotifier<CartState> {
 }
 
 final cartProvider = StateNotifierProvider<CartNotifier, CartState>((ref) {
+  // Blocage 4 — cache de session : le panier appartient au compte
+  // connecté. Quand l'utilisateur change, le notifier est recréé vide
+  // au lieu de garder les articles de l'utilisateur précédent.
+  ref.watch(currentUserProvider);
   return CartNotifier();
 });
