@@ -30,6 +30,9 @@ class ZttReport {
   final String factoryId;
   final String factoryName;
   final String zttId;
+  // Correctif V2 (flux 36) : tri terminé ou non — l'ancien code ne
+  // connaissait pas ce champ et affichait « En attente » partout.
+  final bool sortingCompleted;
 
   ZttReport({
     required this.id,
@@ -41,6 +44,7 @@ class ZttReport {
     required this.factoryId,
     required this.factoryName,
     required this.zttId,
+    this.sortingCompleted = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -54,5 +58,6 @@ class ZttReport {
     'factory_id': factoryId,
     'factory_name': factoryName,
     'ztt_id': zttId,
+    'sorting_completed': sortingCompleted,
   };
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
 import '../../../../core/providers/notifications_provider.dart';
 
 class UsineNotificationsScreen extends ConsumerWidget {
@@ -101,7 +102,7 @@ class UsineNotificationsScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                notification.message,
+                                FrenchLabels.notificationText(notification.message),
                                 style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.textPrimary),
                               ),
                               const SizedBox(height: 24),
@@ -179,7 +180,7 @@ class UsineNotificationsScreen extends ConsumerWidget {
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      notification.message,
+                      FrenchLabels.notificationText(notification.message),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(

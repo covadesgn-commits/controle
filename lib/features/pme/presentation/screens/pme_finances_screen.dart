@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
 import '../../domain/models/pme_models.dart';
 import '../providers/pme_providers.dart';
 
@@ -23,7 +24,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -44,6 +45,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
     final statsAsync = ref.watch(pmeStatsProvider);
     final clientsAsync = ref.watch(pmeClientsProvider);
     final paymentHistoryAsync = ref.watch(pmePaymentHistoryProvider);
+    final invoicesAsync = ref.watch(pmeInvoicesProvider);
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
@@ -71,6 +73,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
               ref.invalidate(pmeStatsProvider);
               ref.invalidate(pmeClientsProvider);
               ref.invalidate(pmePaymentHistoryProvider);
+              ref.invalidate(pmeInvoicesProvider);
             },
           ),
         ],
@@ -80,6 +83,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
           ref.invalidate(pmeStatsProvider);
           ref.invalidate(pmeClientsProvider);
           ref.invalidate(pmePaymentHistoryProvider);
+          ref.invalidate(pmeInvoicesProvider);
         },
         color: AppColors.primary,
         child: SingleChildScrollView(
@@ -135,6 +139,16 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                         ],
                       ),
                     ),
+                    Tab(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.description_outlined, size: 16),
+                          const SizedBox(width: 8),
+                          Text('Factures (${invoicesAsync.value?.length ?? 0})'),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -148,6 +162,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                   children: [
                     _buildSubscriptionsTab(clientsAsync),
                     _buildPaymentsTab(paymentHistoryAsync),
+                    _buildInvoicesTab(invoicesAsync),
                   ],
                 ),
               ),
@@ -378,7 +393,9 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                 ? const Color(0xFF2E7D32)
                 : (isRetard ? const Color(0xFFF57F17) : const Color(0xFFC62828));
 
-            return Container(
+            return GestureDetector(
+              onTap: () => _showSubscriptionDetail(client),
+              child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -480,6 +497,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                   ),
                 ],
               ),
+            ),
             );
           },
         );
@@ -487,6 +505,206 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
       loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       error: (err, _) => Center(child: Text('Erreur: $err')),
     );
+  }
+
+  Widget _buildInvoicesTab(AsyncValue<List<PmeInvoice>> invoicesAsync) {
+    return invoicesAsync.when(
+      data: (invoices) {
+        if (invoices.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.description_outlined, size: 48, color: Colors.grey.shade400),
+                const SizedBox(height: 12),
+                Text(
+                  'Aucune facture pour le moment',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView.separated(
+          padding: const EdgeInsets.only(top: 8, bottom: 16),
+          itemCount: invoices.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final inv = invoices[index];
+            final statusLabel = FrenchLabels.status(inv.status);
+            final isPaid = statusLabel == 'Payée';
+
+            return GestureDetector(
+              onTap: () => _showInvoiceDetail(inv),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade200),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: isPaid ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isPaid ? Icons.check_rounded : Icons.pending_outlined,
+                        color: isPaid ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            inv.reference.isNotEmpty ? 'Facture ${inv.reference}' : 'Facture',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            inv.citoyenName ?? 'Client',
+                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            inv.issueDate != null
+                                ? 'Émise le ${_dayFormat.format(inv.issueDate!)}'
+                                : 'Date inconnue',
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          FrenchLabels.formatGnf(inv.amount),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: isPaid ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: isPaid ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      error: (err, _) => Center(child: Text('Erreur: $err')),
+    );
+  }
+
+  void _showDetailDialog(String title, List<MapEntry<String, String>> rows) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: rows
+                .map(
+                  (row) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(row.key,
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                        const SizedBox(height: 2),
+                        Text(row.value, style: const TextStyle(fontSize: 14)),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fermer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSubscriptionDetail(PmeClient client) {
+    _showDetailDialog('Abonnement — ${client.name}', [
+      MapEntry('Client', client.name),
+      if (client.phone != null && client.phone!.isNotEmpty) MapEntry('Téléphone', client.phone!),
+      if (client.email != null && client.email!.isNotEmpty) MapEntry('Email', client.email!),
+      if (client.address != null && client.address!.isNotEmpty) MapEntry('Adresse', client.address!),
+      MapEntry('Statut de paiement', FrenchLabels.status(client.paymentStatus)),
+      MapEntry('Tarif mensuel', FrenchLabels.formatGnf(client.monthlyRate)),
+      MapEntry('Inscrit le', _dayFormat.format(client.subscribedAt)),
+    ]);
+  }
+
+  void _showPaymentDetail(PmePaymentHistoryItem p) {
+    _showDetailDialog('Paiement${p.reference != null ? ' — ${p.reference}' : ''}', [
+      MapEntry('Client', p.citoyenName ?? 'Paiement abonnement'),
+      MapEntry('Montant', FrenchLabels.formatGnf(p.montant)),
+      MapEntry('Statut', FrenchLabels.status(p.statut)),
+      MapEntry(
+          'Date', p.createdAt != null ? _dateFormat.format(p.createdAt!) : 'Date inconnue'),
+      if (p.reference != null) MapEntry('Référence', p.reference!),
+    ]);
+  }
+
+  void _showInvoiceDetail(PmeInvoice inv) {
+    _showDetailDialog(
+        'Facture${inv.reference.isNotEmpty ? ' — ${inv.reference}' : ''}', [
+      MapEntry('Client', inv.citoyenName ?? 'Client'),
+      if (inv.citizenPhone != null && inv.citizenPhone!.isNotEmpty)
+        MapEntry('Téléphone', inv.citizenPhone!),
+      MapEntry('Montant', FrenchLabels.formatGnf(inv.amount)),
+      MapEntry('Statut', FrenchLabels.status(inv.status)),
+      MapEntry('Émise le',
+          inv.issueDate != null ? _dayFormat.format(inv.issueDate!) : 'Date inconnue'),
+      MapEntry('Échéance',
+          inv.dueDate != null ? _dayFormat.format(inv.dueDate!) : 'Non renseignée'),
+      if (inv.paymentMethod != null && inv.paymentMethod!.isNotEmpty)
+        MapEntry('Moyen de paiement', inv.paymentMethod!),
+    ]);
   }
 
   Widget _buildPaymentsTab(AsyncValue<List<PmePaymentHistoryItem>> paymentsAsync) {
@@ -516,7 +734,9 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
             final p = payments[index];
             final isSuccess = p.statut.toLowerCase() == 'completed' || p.statut.toLowerCase() == 'payé';
 
-            return Container(
+            return GestureDetector(
+              onTap: () => _showPaymentDetail(p),
+              child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -585,7 +805,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          isSuccess ? 'Validé' : p.statut,
+                          isSuccess ? 'Validé' : FrenchLabels.status(p.statut),
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
@@ -597,6 +817,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                   ),
                 ],
               ),
+            ),
             );
           },
         );

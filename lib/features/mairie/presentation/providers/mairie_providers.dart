@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/french_labels.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/node_mairie_repository.dart';
 import '../../domain/models/mairie_map_marker.dart';
 
@@ -42,6 +44,14 @@ final mairieServicesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) 
 });
 
 final mairieProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  // Correctif V2 blocage 10 : l'ancien provider appelait /api/auth/me une
+  // seule fois et gardait la valeur toute la vie de l'app. Après
+  // déconnexion + login avec un autre compte mairie (même session),
+  // l'accueil et le profil affichaient toujours le premier compte
+  // (« Mairie de Labé Centre / +224621110001 / Hôtel de Ville »). En
+  // dépendant du compte connecté, tout changement de compte (login,
+  // logout, vérification OTP) recalcule le profil via /api/auth/me.
+  ref.watch(currentUserProvider);
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getProfile();
 });
@@ -72,7 +82,7 @@ final mairieRecentActivitiesProvider = FutureProvider<List<Map<String, dynamic>>
     return {
       'type': 'Signalement',
       'title': category,
-      'description': '$status - $address',
+      'description': '${FrenchLabels.status(status)} - $address',
       'date': report['createdat'],
       'priority': report['priority'] ?? 'moyenne',
     };

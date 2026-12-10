@@ -69,6 +69,47 @@ class UsineCommandesScreen extends ConsumerWidget {
               );
             }
 
+            return _buildOrdersList(orders, currencyFormat, ref);
+          },
+          loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+          // Correctif V2 blocage 9 : en cas d'erreur de rafraîchissement,
+          // on garde la liste précédemment chargée au lieu d'afficher un
+          // faux « Aucune commande reçue ».
+          error: (err, stack) {
+            final previous = ordersAsync.valueOrNull;
+            if (previous != null && previous.isNotEmpty) {
+              return Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Actualisation impossible : liste affichée non à jour. Tirez vers le bas pour réessayer.',
+                      style: TextStyle(fontSize: 12, color: Colors.brown),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  Expanded(child: _buildOrdersList(previous, currencyFormat, ref)),
+                ],
+              );
+            }
+            return Center(child: Text('Erreur: $err'));
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrdersList(
+    List<Map<String, dynamic>> orders,
+    NumberFormat currencyFormat,
+    WidgetRef ref,
+  ) {
             return ListView.builder(
               padding: const EdgeInsets.all(20),
               itemCount: orders.length,
@@ -113,7 +154,10 @@ class UsineCommandesScreen extends ConsumerWidget {
                   onValidate: () async {
                     try {
                       await ref.read(usineRepositoryProvider).updateOrderStatus(orderId, 'processing');
-                      ref.invalidate(factoryOrdersProvider);
+                      // Correctif V2 blocage 9 : on attend le
+                      // rafraîchissement ; en cas d'échec la liste
+                      // précédente reste affichée (voir _refreshOrders).
+                      await _refreshOrders(ref);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -133,7 +177,7 @@ class UsineCommandesScreen extends ConsumerWidget {
                   onDeliver: () async {
                     try {
                       await ref.read(usineRepositoryProvider).updateOrderStatus(orderId, 'delivered');
-                      ref.invalidate(factoryOrdersProvider);
+                      await _refreshOrders(ref);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -153,11 +197,17 @@ class UsineCommandesScreen extends ConsumerWidget {
                 );
               },
             );
-          },
-          loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
-          error: (err, stack) => Center(child: Text('Erreur: $err')),
-        ),
-      ),
-    );
+  }
+
+  /// Rafraîchit la liste des commandes après un changement de statut.
+  /// En cas d'échec, le provider conserve la liste précédente et
+  /// l'utilisateur est informé par la bannière de la branche error.
+  Future<void> _refreshOrders(WidgetRef ref) async {
+    try {
+      ref.invalidate(factoryOrdersProvider);
+      await ref.read(factoryOrdersProvider.future);
+    } catch (_) {
+      // La liste précédente reste affichée ; rien à faire ici.
+    }
   }
 }

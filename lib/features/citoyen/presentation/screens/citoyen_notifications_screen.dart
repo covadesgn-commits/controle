@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
 import '../../../../core/providers/notifications_provider.dart';
 import '../../../../shared/models/app_notification.dart';
 
@@ -88,7 +89,7 @@ class CitoyenNotificationsScreen extends ConsumerWidget {
                     border: Border.all(color: AppColors.getBorderColor(context)),
                   ),
                   child: Text(
-                    notification.message,
+                    FrenchLabels.notificationText(notification.message),
                     style: const TextStyle(
                       fontSize: 15,
                       height: 1.5,
@@ -281,7 +282,7 @@ class _NotificationTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    notification.message,
+                    FrenchLabels.notificationText(notification.message),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

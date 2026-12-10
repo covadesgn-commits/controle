@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
 import '../../domain/models/pme_models.dart';
 import '../providers/pme_providers.dart';
 
@@ -383,7 +384,7 @@ class _PmeSignalementsScreenState extends ConsumerState<PmeSignalementsScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  report.description!,
+                  FrenchLabels.decode(report.description!),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -467,7 +468,9 @@ class _PmeSignalementsScreenState extends ConsumerState<PmeSignalementsScreen> {
   Widget _buildStatusBadge(BuildContext context, String status) {
     Color bgColor;
     Color textColor;
-    String label = status.toUpperCase();
+    // Correctif V2 : le libellé par défaut était status.toUpperCase(),
+    // d'où « RÉCUPÉRÉ_USINE » affiché tel quel. On mappe vers le français.
+    String label = FrenchLabels.status(status).toUpperCase();
 
     switch (status.toLowerCase()) {
       case 'reçu':

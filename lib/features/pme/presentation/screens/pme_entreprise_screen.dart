@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../providers/pme_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
 
 class PmeEntrepriseScreen extends ConsumerWidget {
   const PmeEntrepriseScreen({super.key});
@@ -147,7 +148,8 @@ class PmeEntrepriseScreen extends ConsumerWidget {
                         context,
                         title: 'Revenus',
                         value: statsAsync.when(
-                          data: (stats) => '${stats.monthlyRevenue} GNF',
+                          data: (stats) =>
+                              FrenchLabels.formatGnf(stats.monthlyRevenue),
                           loading: () => '...',
                           error: (_, __) => '?',
                         ),

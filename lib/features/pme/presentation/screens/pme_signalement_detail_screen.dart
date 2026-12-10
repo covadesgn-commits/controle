@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
 import 'package:mobile/features/citoyen/presentation/widgets/voice_note_player.dart';
 import '../../domain/models/pme_models.dart';
 import '../providers/pme_providers.dart';
@@ -437,7 +438,8 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
           const SizedBox(height: 14),
           _buildDetailRow(Icons.access_time_outlined, 'Signalé le', formattedDate),
           const SizedBox(height: 14),
-          _buildDetailRow(Icons.notes_outlined, 'Précisions citoyen', _description),
+          _buildDetailRow(Icons.notes_outlined, 'Précisions citoyen',
+              FrenchLabels.decode(_description)),
           if (_voiceNoteUrl != null && _voiceNoteUrl!.isNotEmpty) ...[
             const SizedBox(height: 16),
             VoiceNotePlayer(
