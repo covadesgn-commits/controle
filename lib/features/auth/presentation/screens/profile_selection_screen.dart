@@ -91,6 +91,15 @@ class ProfileSelectionScreen extends StatelessWidget {
                       isSelected: false,
                       onTap: () => navigateToRegister('mairie'),
                     ),
+                    RoleCard(
+                      title: 'Admin',
+                      icon: Icons.admin_panel_settings_outlined,
+                      isSelected: false,
+                      // Les comptes admin ne s'inscrivent pas en libre-service
+                      // (rôle refusé par l'inscription publique) : renvoi
+                      // vers la connexion.
+                      onTap: () => context.go('/login'),
+                    ),
                   ],
                 ),
               ),
