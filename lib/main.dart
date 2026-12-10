@@ -9,6 +9,7 @@ import 'core/services/token_storage_service.dart';
 import 'core/utils/router.dart';
 import 'core/constants/app_constants.dart';  
 import 'package:intl/date_symbol_data_local.dart';
+import 'shared/widgets/realtime_notification_banner.dart';
 
 Future<void> main() async { 
   WidgetsFlutterBinding.ensureInitialized();
@@ -103,6 +104,10 @@ class MyApp extends ConsumerWidget {
       themeMode: themeMode,
       locale: locale,
       routerConfig: goRouter,
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        return RealtimeNotificationBannerHost(child: child);
+      },
       debugShowCheckedModeBanner: false,
     ); 
   }

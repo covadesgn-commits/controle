@@ -1,52 +1,92 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_client.dart';
+import '../services/realtime_notification_service.dart';
 import '../services/token_storage_service.dart';
 import '../../shared/models/app_notification.dart';
 
-/// Notifications de l'utilisateur connecté via API REST MongoDB.
-/// Synchronisé en temps réel grâce à une auto-invalidation périodique (toutes les 10s)
-/// tant que l'utilisateur est connecté et que le provider est écouté.
+/// Cache léger alimenté par le temps réel Socket.io pour affichage immédiat.
+final socketUnreadOverrideProvider = StreamProvider<int?>((ref) {
+  final service = RealtimeNotificationService();
+  return service.onUnreadCount.map<int?>((count) => count);
+});
+
+/// Flux temps réel de nouvelles notifications pour déclencher la bannière in-app.
+final incomingRealtimeNotificationProvider = StreamProvider<AppNotification>((ref) {
+  return RealtimeNotificationService().onNewNotification;
+});
+
+/// Notifications de l'utilisateur connecté via API REST MongoDB + Socket.io temps réel.
+/// Maintient un rafraîchissement de secours toutes les 60s si la connexion WebSocket est interrompue.
 final userNotificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
-  final timer = Timer(const Duration(seconds: 10), () {
+  final realtimeService = RealtimeNotificationService();
+
+  final subNew = realtimeService.onNewNotification.listen((_) {
+    ref.invalidateSelf();
+  });
+  final subMutation = realtimeService.onMutation.listen((_) {
+    ref.invalidateSelf();
+  });
+
+  final fallbackTimer = Timer(const Duration(seconds: 60), () {
     if (TokenStorageService.isLoggedIn) {
       ref.invalidateSelf();
     }
   });
-  ref.onDispose(() => timer.cancel());
+
+  ref.onDispose(() {
+    subNew.cancel();
+    subMutation.cancel();
+    fallbackTimer.cancel();
+  });
 
   if (!TokenStorageService.isLoggedIn) {
+    realtimeService.disconnect();
     return [];
   }
+
+  // Connexion non-bloquante au canal Socket.io authentifié
+  unawaited(realtimeService.connect());
 
   try {
     final response = await ApiClient().get('/api/users/notifications');
     if (response.data['success'] == true && response.data['data'] != null) {
       final list = response.data['data'] as List;
-      return list.map((json) => AppNotification.fromJson(json)).toList();
+      return list
+          .map((json) => AppNotification.fromJson(Map<String, dynamic>.from(json as Map)))
+          .toList();
     }
   } catch (_) {
-    // Si l'utilisateur n'est pas encore authentifié ou erreur réseau temporaire
+    // Tolérance si erreur réseau ponctuelle
   }
   return [];
 });
 
-/// Compteur réactif des notifications non lues
+/// Compteur réactif des notifications non lues (REST + push Socket.io temps réel).
 final unreadNotificationsCountProvider = Provider<int>((ref) {
   final notifsAsync = ref.watch(userNotificationsProvider);
-  return notifsAsync.maybeWhen(
-    data: (list) => list.where((n) => !n.isRead).length,
-    orElse: () => 0,
+  final socketUnread = ref.watch(socketUnreadOverrideProvider).valueOrNull;
+
+  return notifsAsync.when(
+    data: (list) {
+      final listUnread = list.where((n) => !n.isRead).length;
+      if (socketUnread != null && socketUnread > listUnread) {
+        return socketUnread;
+      }
+      return listUnread;
+    },
+    loading: () => socketUnread ?? RealtimeNotificationService().latestUnreadCount ?? 0,
+    error: (_, __) => socketUnread ?? 0,
   );
 });
 
-/// Service pour marquer les notifications comme lues
+/// Service pour marquer et supprimer les notifications
 class NotificationActions {
   static Future<void> markAsRead(WidgetRef ref, String notificationId) async {
     try {
       await ApiClient().put('/api/users/notifications/$notificationId/read', data: {});
       ref.invalidate(userNotificationsProvider);
-    } catch (e) {
+    } catch (_) {
       // Ignorer silencieusement si déjà lu
     }
   }
@@ -55,7 +95,7 @@ class NotificationActions {
     try {
       await ApiClient().put('/api/users/notifications/read-all', data: {});
       ref.invalidate(userNotificationsProvider);
-    } catch (e) {
+    } catch (_) {
       // Ignorer
     }
   }
@@ -64,7 +104,7 @@ class NotificationActions {
     try {
       await ApiClient().delete('/api/users/notifications/$notificationId');
       ref.invalidate(userNotificationsProvider);
-    } catch (e) {
+    } catch (_) {
       // Ignorer
     }
   }
@@ -73,7 +113,7 @@ class NotificationActions {
     try {
       await ApiClient().delete('/api/users/notifications');
       ref.invalidate(userNotificationsProvider);
-    } catch (e) {
+    } catch (_) {
       // Ignorer
     }
   }

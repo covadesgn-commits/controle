@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import '../../../../core/services/api_client.dart';
+import '../../../../core/services/realtime_notification_service.dart';
 import '../../../../core/services/token_storage_service.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -23,6 +24,7 @@ class NodeAuthRepository implements AuthRepository {
           _currentUser = AppUser.fromJson(response.data['data']);
           _authStateController.add(_currentUser);
           await TokenStorageService.saveUserData(jsonEncode(_currentUser!.toJson()));
+          unawaited(RealtimeNotificationService().connect(token: token));
           return;
         }
       } catch (e) {
@@ -110,6 +112,7 @@ class NodeAuthRepository implements AuthRepository {
 
       await TokenStorageService.saveUserData(jsonEncode(_currentUser!.toJson()));
       _authStateController.add(_currentUser);
+      unawaited(RealtimeNotificationService().connect(token: token));
       return _currentUser;
     }
     throw Exception(response.data['message'] ?? 'Échec de connexion');
@@ -184,6 +187,7 @@ class NodeAuthRepository implements AuthRepository {
           _currentUser = user;
           await TokenStorageService.saveUserData(jsonEncode(_currentUser!.toJson()));
           _authStateController.add(_currentUser);
+          unawaited(RealtimeNotificationService().connect(token: token));
         }
       }
 
@@ -214,6 +218,7 @@ class NodeAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    RealtimeNotificationService().disconnect();
     await TokenStorageService.clearToken();
     _currentUser = null;
     _authStateController.add(null);
