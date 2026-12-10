@@ -17,10 +17,12 @@ class UsineProfilScreen extends ConsumerWidget {
       data: (profile) {
         final String name = profile['name'] ?? 'Responsable Usine';
         final String phone = profile['phone'] ?? 'Non renseigné';
-        final factoryInfo = profile['factory_info'];
-        final String factoryName = factoryInfo?['factoryname'] ?? 'Usine sans nom';
+        // /api/auth/me renvoie le doc brut : factoryInfo.factoryName (camelCase),
+        // pas factory_info / factoryname (P14).
+        final factoryInfo = profile['factoryInfo'] ?? profile['factory_info'];
+        final String factoryName = factoryInfo?['factoryName'] ?? factoryInfo?['factoryname'] ?? 'Usine sans nom';
         final String address = factoryInfo?['address'] ?? 'Conakry, Guinée';
-        final String industryType = factoryInfo?['industrytype'] ?? 'Transformation';
+        final String industryType = factoryInfo?['industryType'] ?? factoryInfo?['industrytype'] ?? 'Transformation';
         final String initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
 
         return Scaffold(
@@ -148,7 +150,8 @@ class UsineProfilScreen extends ConsumerWidget {
                         child: _buildStatCard(
                           context,
                           title: 'Produits',
-                          value: stats['total_products']?.toString() ?? '0',
+                          // /api/factory/stats renvoie totalProducts (camelCase) (P15).
+                          value: (stats['totalProducts'] ?? stats['total_products'])?.toString() ?? '0',
                           icon: Icons.inventory_2_outlined,
                         ),
                       ),
@@ -157,7 +160,8 @@ class UsineProfilScreen extends ConsumerWidget {
                         child: _buildStatCard(
                           context,
                           title: 'Achats TRI',
-                          value: stats['total_purchases']?.toString() ?? '0',
+                          // Achats TRI = matieres recuperees par l'usine (materialsRecovered) (P15).
+                          value: (stats['materialsRecovered'] ?? stats['total_purchases'])?.toString() ?? '0',
                           icon: Icons.shopping_cart_outlined,
                         ),
                       ),

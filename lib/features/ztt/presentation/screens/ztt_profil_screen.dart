@@ -154,7 +154,8 @@ class ZttProfilScreen extends ConsumerWidget {
                         context,
                         title: 'Opérations',
                         value: userStatsAsync.when(
-                          data: (stats) => "${stats['totalSorts']}",
+                          // /api/ztt/stats renvoie totalEntries, pas totalSorts (P16).
+                          data: (stats) => "${stats['totalEntries'] ?? stats['totalSorts']}",
                           loading: () => '...',
                           error: (_, __) => '?',
                         ),
