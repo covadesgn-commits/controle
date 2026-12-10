@@ -22,6 +22,15 @@ class CitoyenNotificationsScreen extends ConsumerWidget {
       NotificationActions.markAsRead(ref, notification.id);
     }
 
+    // Notification d'arrivage ZTT : ouvrir directement l'ecran de reception
+    // (V2 blocage 7). Le detail en bottom sheet ne s'affiche pas sur cet
+    // ecran (defaut pre-existant, tous types de notifications concernes),
+    // la navigation directe evite ce passage.
+    if (_isZttDeliveryNotification(notification)) {
+      context.push('/dashboard-ztt/reception');
+      return;
+    }
+
     final dateFormatted =
         '${notification.createdAt.day.toString().padLeft(2, '0')}/${notification.createdAt.month.toString().padLeft(2, '0')}/${notification.createdAt.year} à ${notification.createdAt.hour.toString().padLeft(2, '0')}:${notification.createdAt.minute.toString().padLeft(2, '0')}';
 
@@ -106,30 +115,6 @@ class CitoyenNotificationsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (_isZttDeliveryNotification(notification)) ...[
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        context.push('/dashboard-ztt/reception');
-                      },
-                      icon: const Icon(Icons.scale_outlined, size: 20),
-                      label: const Text(
-                        'Voir les lots à réceptionner',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 24),
                 Row(
                   children: [
