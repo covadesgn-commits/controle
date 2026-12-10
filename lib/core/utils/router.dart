@@ -67,6 +67,7 @@ import '../../features/pme/presentation/screens/pme_signalement_detail_screen.da
 import '../../features/pme/presentation/screens/pme_clients_screen.dart';
 import '../../features/pme/presentation/screens/pme_entreprise_screen.dart';
 import '../../features/pme/presentation/screens/pme_edit_profile_screen.dart';
+import '../../features/pme/presentation/screens/pme_collectors_screen.dart';
 import '../../features/pme/presentation/screens/pme_notifications_screen.dart';
 import '../../features/pme/presentation/screens/pme_signalements_screen.dart';
 import '../../features/pme/presentation/screens/pme_finances_screen.dart';
@@ -412,6 +413,11 @@ final goRouter = GoRouter(
       path: '/dashboard-pme/entreprise/modifier',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const PmeEditProfileScreen(),
+    ),
+    GoRoute(
+      path: '/dashboard-pme/collecteurs',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const PmeCollectorsScreen(),
     ),
     GoRoute(
       path: '/verify-otp',

@@ -121,6 +121,21 @@ class NodePmeRepository implements PmeRepository {
   }
 
   @override
+  Future<List<PmeCollector>> getCollectors() async {
+    try {
+      final response = await _apiClient.get('/api/pme/collectors');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = response.data['data'] as List;
+        return list
+            .map((json) => PmeCollector.fromJson(
+                Map<String, dynamic>.from(json as Map)))
+            .toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  @override
   Future<PmeStats> getPmeStats() async {
     try {
       final response = await _apiClient.get('/api/pme/stats');

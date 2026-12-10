@@ -19,6 +19,10 @@ final pmeClientsProvider = FutureProvider<List<PmeClient>>((ref) async {
   return ref.watch(pmeRepositoryProvider).getPmeClients();
 });
 
+final pmeCollectorsProvider = FutureProvider<List<PmeCollector>>((ref) async {
+  return ref.watch(pmeRepositoryProvider).getCollectors();
+});
+
 final pmeStatsProvider = FutureProvider<PmeStats>((ref) async {
   return ref.watch(pmeRepositoryProvider).getPmeStats();
 });

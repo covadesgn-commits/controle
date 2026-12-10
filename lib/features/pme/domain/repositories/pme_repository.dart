@@ -19,6 +19,7 @@ abstract class PmeRepository {
 
   Future<List<WasteReport>> getWasteReports();
   Future<List<PmeClient>> getPmeClients();
+  Future<List<PmeCollector>> getCollectors();
   Future<PmeStats> getPmeStats();
   Future<List<PmePaymentHistoryItem>> getPaymentHistory();
   Future<List<PmeNotification>> getNotifications();
