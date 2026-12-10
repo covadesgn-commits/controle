@@ -168,7 +168,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
               textColor: Colors.white,
               onPressed: () {
                 if (savedFactoryId != null) {
-                  context.push('/chat?contactId=$savedFactoryId&contactName=${Uri.encodeComponent(savedFactoryName)}&role=usine');
+                  context.push('/chat?contactId=$savedFactoryId&contactName=${Uri.encodeComponent(savedFactoryName)}&contactRole=usine');
                 }
               },
             ),
@@ -483,7 +483,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
                           onPressed: () {
-                            context.push('/chat?contactId=$_selectedFactoryId&contactName=${Uri.encodeComponent(_selectedFactoryName ?? "Usine")}&role=usine');
+                            context.push('/chat?contactId=$_selectedFactoryId&contactName=${Uri.encodeComponent(_selectedFactoryName ?? "Usine")}&contactRole=usine');
                           },
                           icon: const Icon(Icons.chat_outlined, size: 16, color: AppColors.primary),
                           label: Text(
