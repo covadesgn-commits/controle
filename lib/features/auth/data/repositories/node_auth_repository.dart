@@ -217,6 +217,67 @@ class NodeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser> updateProfile({
+    String? name,
+    String? email,
+    Map<String, dynamic>? location,
+  }) async {
+    final payload = <String, dynamic>{};
+    if (name != null && name.trim().isNotEmpty) payload['name'] = name.trim();
+    if (email != null && email.trim().isNotEmpty) {
+      payload['email'] = email.trim().toLowerCase();
+    }
+    if (location != null && location.isNotEmpty) {
+      // Préserve le type et les coordonnées existantes : le backend remplace
+      // le sous-document location tel quel (PUT /api/auth/profile).
+      try {
+        final meResponse = await _apiClient.get('/api/auth/me');
+        if (meResponse.data['success'] == true && meResponse.data['data'] != null) {
+          final current = Map<String, dynamic>.from(
+              (meResponse.data['data']['location'] as Map?)?.cast<String, dynamic>() ?? {});
+          current.addAll(location);
+          payload['location'] = current;
+        } else {
+          payload['location'] = location;
+        }
+      } catch (_) {
+        payload['location'] = location;
+      }
+    }
+
+    final response = await _apiClient.put('/api/auth/profile', data: payload);
+    if (response.data['success'] == true && response.data['data'] != null) {
+      final user = AppUser.fromJson(
+          Map<String, dynamic>.from(response.data['data'] as Map));
+      _currentUser = user;
+      await TokenStorageService.saveUserData(jsonEncode(user.toJson()));
+      _authStateController.add(user);
+      return user;
+    }
+    throw Exception(
+        response.data['message'] ?? 'Impossible de mettre à jour le profil.');
+  }
+
+  @override
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await _apiClient.put('/api/auth/change-password', data: {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
+
+    if (response.data['success'] == true) {
+      final data = (response.data['data'] as Map?)?.cast<String, dynamic>() ?? {};
+      return data['message']?.toString() ?? 'Mot de passe modifié avec succès.';
+    }
+
+    throw Exception(
+        response.data['message'] ?? 'Impossible de changer le mot de passe.');
+  }
+
+  @override
   Future<void> signOut() async {
     RealtimeNotificationService().disconnect();
     await TokenStorageService.clearToken();

@@ -41,6 +41,21 @@ abstract class AuthRepository {
     required String newPassword,
   });
 
+  /// Met à jour le profil de l'utilisateur connecté (nom, email, localisation).
+  /// PUT /api/auth/profile — renvoie le profil à jour.
+  Future<AppUser> updateProfile({
+    String? name,
+    String? email,
+    Map<String, dynamic>? location,
+  });
+
+  /// Change le mot de passe de l'utilisateur connecté (vérifie l'ancien).
+  /// PUT /api/auth/change-password — renvoie le message de succès.
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   Future<void> signOut();
 
   AppUser? getCurrentUser();

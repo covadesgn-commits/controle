@@ -21,6 +21,53 @@ class NodePmeRepository implements PmeRepository {
   }
 
   @override
+  Future<PmeProfile?> updatePmeProfile({
+    String? name,
+    String? email,
+    String? businessName,
+    String? licenseNumber,
+    String? ifu,
+    String? rccm,
+    String? locationAddress,
+    String? locationQuartier,
+    String? locationCommune,
+  }) async {
+    final payload = <String, dynamic>{};
+    if (name != null && name.trim().isNotEmpty) payload['name'] = name.trim();
+    if (email != null && email.trim().isNotEmpty) {
+      payload['email'] = email.trim().toLowerCase();
+    }
+    if (businessName != null && businessName.trim().isNotEmpty) {
+      payload['businessName'] = businessName.trim();
+    }
+    if (licenseNumber != null && licenseNumber.trim().isNotEmpty) {
+      payload['licenseNumber'] = licenseNumber.trim();
+    }
+    if (ifu != null && ifu.trim().isNotEmpty) payload['ifu'] = ifu.trim();
+    if (rccm != null && rccm.trim().isNotEmpty) payload['rccm'] = rccm.trim();
+    final location = <String, dynamic>{};
+    if (locationAddress != null && locationAddress.trim().isNotEmpty) {
+      location['address'] = locationAddress.trim();
+    }
+    if (locationQuartier != null && locationQuartier.trim().isNotEmpty) {
+      location['quartier'] = locationQuartier.trim();
+    }
+    if (locationCommune != null && locationCommune.trim().isNotEmpty) {
+      location['commune'] = locationCommune.trim();
+    }
+    if (location.isNotEmpty) payload['location'] = location;
+
+    final response = await _apiClient.put('/api/pme/profile', data: payload);
+    if (response.data['success'] == true && response.data['data'] != null) {
+      final u = Map<String, dynamic>.from(response.data['data'] as Map);
+      final info = u['pmeInfo'] as Map<String, dynamic>?;
+      return PmeProfile.fromJson(u, info);
+    }
+    throw Exception(
+        response.data['message'] ?? 'Impossible de mettre à jour le profil PME.');
+  }
+
+  @override
   Future<List<WasteReport>> getWasteReports() async {
     try {
       final response = await _apiClient.get('/api/reports/pme');
