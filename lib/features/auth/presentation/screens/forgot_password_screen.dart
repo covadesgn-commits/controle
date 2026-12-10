@@ -32,6 +32,13 @@ class _ForgotPasswordScreenState
   bool _isResetting = false;
   int _cooldownSeconds = 0;
   Timer? _cooldownTimer;
+  /// Erreur serveur affichée en dur sous le bouton (V2 flux 6 : la 1re
+  /// soumission « Envoyer le code » paraissait sans effet).
+  String? _errorMessage;
+
+  void _clearError() {
+    if (_errorMessage != null) setState(() => _errorMessage = null);
+  }
 
   @override
   void dispose() {
@@ -62,7 +69,10 @@ class _ForgotPasswordScreenState
 
   Future<void> _sendCode() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isSending = true);
+    setState(() {
+      _isSending = true;
+      _errorMessage = null;
+    });
     try {
       final msg = await ref.read(authRepositoryProvider).forgotPassword(
             phone: _phoneController.text.trim(),
@@ -78,9 +88,11 @@ class _ForgotPasswordScreenState
       );
     } catch (e) {
       if (mounted) {
+        final errorMsg = ErrorHandler.getErrorMessage(e);
+        setState(() => _errorMessage = errorMsg);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ErrorHandler.getErrorMessage(e)),
+            content: Text(errorMsg),
             backgroundColor: AppColors.error,
           ),
         );
@@ -92,7 +104,10 @@ class _ForgotPasswordScreenState
 
   Future<void> _resetPassword() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isResetting = true);
+    setState(() {
+      _isResetting = true;
+      _errorMessage = null;
+    });
     try {
       final msg = await ref.read(authRepositoryProvider).resetPassword(
             phone: _phoneController.text.trim(),
@@ -109,9 +124,11 @@ class _ForgotPasswordScreenState
       context.go('/login');
     } catch (e) {
       if (mounted) {
+        final errorMsg = ErrorHandler.getErrorMessage(e);
+        setState(() => _errorMessage = errorMsg);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ErrorHandler.getErrorMessage(e)),
+            content: Text(errorMsg),
             backgroundColor: AppColors.error,
           ),
         );
@@ -183,6 +200,7 @@ class _ForgotPasswordScreenState
                   hintText: 'Téléphone (ex: 622112233 ou +224...)',
                   prefixIcon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
+                  onChanged: (_) => _clearError(),
                   validator: (val) => val == null || val.trim().isEmpty
                       ? 'Numéro requis'
                       : null,
@@ -238,6 +256,40 @@ class _ForgotPasswordScreenState
                   isLoading: _codeSent ? _isResetting : _isSending,
                   onPressed: _codeSent ? _resetPassword : _sendCode,
                 ),
+                // Erreur serveur persistante (V2 flux 6).
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          color: AppColors.error,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                              color: AppColors.error,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (_codeSent) ...[
                   const SizedBox(height: 16.0),
                   Center(

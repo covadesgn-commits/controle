@@ -24,6 +24,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
+  /// Erreur serveur affichée en dur sous le bouton (reste visible tant que
+  /// l'utilisateur ne corrige pas ses identifiants — une SnackBar seule
+  /// disparaît et l'échec de connexion paraissait silencieux, blocage V2 n°6).
+  String? _errorMessage;
+
+  void _clearError() {
+    if (_errorMessage != null) setState(() => _errorMessage = null);
+  }
 
   @override
   void initState() {
@@ -46,7 +54,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final redirect = GoRouterState.of(context).uri.queryParameters['redirect'];
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final authRepository = ref.read(authRepositoryProvider);
       await authRepository.signIn(
@@ -68,6 +79,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } catch (e) {
       if (mounted) {
         final errorMsg = ErrorHandler.getErrorMessage(e);
+        setState(() => _errorMessage = errorMsg);
         final isPhoneNotVerified =
             errorMsg.toLowerCase().contains('pas encore vérifié');
         if (isPhoneNotVerified) {
@@ -131,6 +143,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               padding: const EdgeInsets.all(24.0),
               child: Form(
                 key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -165,6 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       hintText: 'Numéro de téléphone (ex: 620000000)',
                       prefixIcon: Icons.phone_outlined,
                       keyboardType: TextInputType.phone,
+                      onChanged: (_) => _clearError(),
                       validator: (val) =>
                           val == null || val.trim().isEmpty ? 'Veuillez saisir votre numéro de téléphone' : null,
                     ),
@@ -176,6 +190,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       hintText: 'Mot de passe',
                       prefixIcon: Icons.lock_outline,
                       obscureText: true,
+                      onChanged: (_) => _clearError(),
                       validator: (val) =>
                           val == null || val.trim().isEmpty ? 'Veuillez saisir votre mot de passe' : null,
                     ),
@@ -201,6 +216,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       isLoading: _isLoading,
                       onPressed: _login,
                     ),
+                    // Erreur serveur persistante (blocage V2 n°6) : reste
+                    // affichée tant que l'utilisateur ne retente pas.
+                    if (_errorMessage != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.error.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.error.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: AppColors.error,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _errorMessage!,
+                                style: const TextStyle(
+                                  color: AppColors.error,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,

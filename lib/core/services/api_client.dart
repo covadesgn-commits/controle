@@ -14,6 +14,18 @@ class ApiClient {
   /// éviter tout cycle d'import avec le routeur.
   static void Function()? onUnauthorized;
 
+  /// Les 401 sur ces routes sont des erreurs de saisie (mauvais mot de
+  /// passe, OTP expiré...), pas une session expirée : pas de redirection
+  /// vers /login, pour que l'écran affiche son propre message d'erreur.
+  static const _authPaths = [
+    '/api/auth/login',
+    '/api/auth/register',
+    '/api/auth/verify-otp',
+    '/api/auth/resend-otp',
+    '/api/auth/forgot-password',
+    '/api/auth/reset-password',
+  ];
+
   bool _handlingUnauthorized = false;
 
   ApiClient._internal() {
@@ -53,8 +65,12 @@ class ApiClient {
           // mot de passe) ne déclenchent rien.
           final hadAuthHeader =
               error.requestOptions.headers.containsKey('Authorization');
+          final isAuthRequest = _authPaths.any(
+            (p) => error.requestOptions.path.startsWith(p),
+          );
           if (error.response?.statusCode == 401 &&
               hadAuthHeader &&
+              !isAuthRequest &&
               !_handlingUnauthorized) {
             _handlingUnauthorized = true;
             await TokenStorageService.clearToken();

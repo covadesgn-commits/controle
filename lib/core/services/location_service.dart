@@ -1,4 +1,5 @@
- import 'package:geocoding/geocoding.dart';
+ import 'dart:async';
+import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import '../constants/guinea_geography.dart';
 
@@ -60,12 +61,21 @@ class LocationService {
       );
     }
 
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 10,
-      ),
-    );
+    // Timeout (blocage V2 n°13) : sans lui, getCurrentPosition peut rester
+    // bloqué indéfiniment (spinner infini sur « Activer ma position »).
+    late final Position position;
+    try {
+      position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 10,
+        ),
+      ).timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      throw LocationException(
+        'Impossible de récupérer votre position. Vérifiez le GPS ou choisissez Labé Centre.',
+      );
+    }
 
     final resolved = await _resolveAdministrativeArea(position);
     return CitizenLocation(
@@ -87,7 +97,7 @@ class LocationService {
       final placemarks = await placemarkFromCoordinates(
         position.latitude,
         position.longitude,
-      );
+      ).timeout(const Duration(seconds: 10));
       if (placemarks.isNotEmpty) {
         final place = placemarks.first;
         quartier = place.subLocality ?? place.thoroughfare;
