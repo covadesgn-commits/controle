@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -457,7 +458,10 @@ class _ProductCard extends ConsumerWidget {
                               onTap: isAvailable
                                   ? () {
                                       ref.read(cartProvider.notifier).addItem(product);
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      messenger.hideCurrentSnackBar();
+                                      // Fermeture explicite : voir product_detail_screen.dart
+                                      final snack = messenger.showSnackBar(
                                         SnackBar(
                                           content: Text('$title ajouté au panier !'),
                                           backgroundColor: AppColors.primary,
@@ -469,6 +473,11 @@ class _ProductCard extends ConsumerWidget {
                                           ),
                                         ),
                                       );
+                                      var snackClosed = false;
+                                        unawaited(snack.closed.then((_) => snackClosed = true));
+                                        Future.delayed(const Duration(seconds: 2), () {
+                                          if (!snackClosed) snack.close();
+                                      });
                                     }
                                   : null,
                               borderRadius: BorderRadius.circular(8),

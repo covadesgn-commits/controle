@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -462,7 +463,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       onPressed: isAvailable
                           ? () {
                               ref.read(cartProvider.notifier).addItem(product, quantity: _quantity);
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              final messenger = ScaffoldMessenger.of(context);
+                              messenger.hideCurrentSnackBar();
+                              // Fermeture explicite : le minuteur interne du
+                              // ScaffoldMessenger ne se declenche pas dans cette app
+                              // (SnackBar restee visible > 55 min en test).
+                              final snack = messenger.showSnackBar(
                                 SnackBar(
                                   content: Text('$_quantity x $title ajouté(s) au panier !'),
                                   backgroundColor: AppColors.primary,
@@ -474,6 +480,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                   ),
                                 ),
                               );
+                              var snackClosed = false;
+                                unawaited(snack.closed.then((_) => snackClosed = true));
+                                Future.delayed(const Duration(seconds: 2), () {
+                                  if (!snackClosed) snack.close();
+                              });
                             }
                           : null,
                       icon: const Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 18),

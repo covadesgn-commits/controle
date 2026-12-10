@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -75,16 +76,36 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     
     if (_selectedLieu == 'Sélectionner un lieu') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez sélectionner un lieu de tri')),
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      final snack = messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez sélectionner un lieu de tri'),
+          duration: Duration(seconds: 3),
+        ),
       );
+      var snackClosed = false;
+        unawaited(snack.closed.then((_) => snackClosed = true));
+        Future.delayed(const Duration(seconds: 3), () {
+          if (!snackClosed) snack.close();
+      });
       return;
     }
     
     if (_selectedFactoryId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez sélectionner une usine destinataire')),
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      final snack = messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez sélectionner une usine destinataire'),
+          duration: Duration(seconds: 3),
+        ),
       );
+      var snackClosed = false;
+        unawaited(snack.closed.then((_) => snackClosed = true));
+        Future.delayed(const Duration(seconds: 3), () {
+          if (!snackClosed) snack.close();
+      });
       return;
     }
 
@@ -100,9 +121,19 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
           .toList();
 
       if (selections.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Veuillez saisir au moins une quantité par type')),
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.hideCurrentSnackBar();
+        final snack = messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Veuillez saisir au moins une quantité par type'),
+            duration: Duration(seconds: 3),
+          ),
         );
+        var snackClosed = false;
+          unawaited(snack.closed.then((_) => snackClosed = true));
+          Future.delayed(const Duration(seconds: 3), () {
+            if (!snackClosed) snack.close();
+        });
         setState(() => _isLoading = false);
         return;
       }
@@ -114,14 +145,24 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
           );
 
       if (mounted) {
+        // Le messenger est capturé AVANT le pop : afficher la SnackBar avec
+        // le context de l'écran dépilé est fragile et la laissait affichée
+        // indéfiniment (validation V1 : ~5 min sur 4 écrans).
+        final messenger = ScaffoldMessenger.of(context);
         context.pop();
         final savedFactoryId = _selectedFactoryId;
         final savedFactoryName = _selectedFactoryName ?? 'Usine';
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.hideCurrentSnackBar();
+        // Fermeture explicite : le minuteur interne du ScaffoldMessenger
+        // ne se declenche pas dans cette app (SnackBar panier restee visible
+        // > 55 min en test malgre duration 2 s). Le messenger a ete capture
+        // avant le pop, la fermeture programmee reste donc valide.
+        final snack = messenger.showSnackBar(
           SnackBar(
             content: const Text('Opération de tri enregistrée et usine notifiée !'),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
             action: SnackBarAction(
               label: 'Discuter',
               textColor: Colors.white,
@@ -133,16 +174,29 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
             ),
           ),
         );
+        var snackClosed = false;
+          unawaited(snack.closed.then((_) => snackClosed = true));
+          Future.delayed(const Duration(seconds: 4), () {
+            if (!snackClosed) snack.close();
+        });
         ref.invalidate(zttHistoryProvider);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.hideCurrentSnackBar();
+        final snack = messenger.showSnackBar(
           SnackBar(
             content: Text(ErrorHandler.getErrorMessage(e)),
             backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
           ),
         );
+        var snackClosed = false;
+          unawaited(snack.closed.then((_) => snackClosed = true));
+          Future.delayed(const Duration(seconds: 4), () {
+            if (!snackClosed) snack.close();
+        });
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -151,12 +205,20 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
 
   Future<void> _openFactoryPicker(List<FactoryModel> factories) async {
     if (factories.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      final snack = messenger.showSnackBar(
         const SnackBar(
           content: Text('Aucune usine enregistrée. Créez un compte usine d\'abord.'),
           backgroundColor: Colors.orange,
+          duration: Duration(seconds: 3),
         ),
       );
+      var snackClosed = false;
+        unawaited(snack.closed.then((_) => snackClosed = true));
+        Future.delayed(const Duration(seconds: 3), () {
+          if (!snackClosed) snack.close();
+      });
       return;
     }
 
