@@ -27,6 +27,7 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
   late String _commune;
   late String _quartier;
   late String _citoyenName;
+  String _citoyenId = '';
   String? _citoyenPhone;
   late String _description;
   String? _voiceNoteUrl;
@@ -53,6 +54,7 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
       _commune = arg.commune ?? '';
       _quartier = arg.quartier ?? '';
       _citoyenName = arg.citizenName ?? 'Citoyen';
+      _citoyenId = arg.citizenId;
       _citoyenPhone = arg.citizenPhone;
       _description = arg.description ?? 'Aucune précision complémentaire fournie.';
       _voiceNoteUrl = arg.voiceNoteUrl;
@@ -69,6 +71,12 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
       _commune = (arg['commune'] ?? '').toString();
       _quartier = (arg['quartier'] ?? '').toString();
       _citoyenName = (arg['citoyen'] ?? arg['citizenName'] ?? 'Citoyen').toString();
+      final citizenObj = arg['citizen'];
+      _citoyenId = (citizenObj is Map
+              ? (citizenObj['_id'] ?? citizenObj['id'])?.toString()
+              : null) ??
+          (arg['citizenId'] ?? arg['citizen_id'])?.toString() ??
+          '';
       _citoyenPhone = arg['citizenPhone']?.toString() ?? arg['phone']?.toString();
       _description = (arg['description'] ?? 'Signalement citoyen enregistré.').toString();
       _voiceNoteUrl = (arg['voiceNoteUrl'] ?? arg['voice_note_url'])?.toString();
@@ -213,6 +221,31 @@ class _PmeSignalementDetailScreenState extends ConsumerState<PmeSignalementDetai
 
             // Citizen Info Card
             _buildCitizenCard(),
+
+            if (_citoyenId.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push(
+                    '/chat?contactId=$_citoyenId&contactName=${Uri.encodeComponent(_citoyenName)}&contactRole=citizen',
+                  ),
+                  icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                  label: const Text(
+                    'Contacter le citoyen',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.primary, width: 1.5),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                ),
+              ),
+            ],
 
             const SizedBox(height: 32),
 

@@ -79,7 +79,7 @@ class ChatConversationsScreen extends ConsumerWidget {
 
                       return InkWell(
                         onTap: () {
-                          context.push('/chat?contactId=$id&contactName=${Uri.encodeComponent(name)}&role=${Uri.encodeComponent(role)}');
+                          context.push('/chat?contactId=$id&contactName=${Uri.encodeComponent(name)}&contactRole=${Uri.encodeComponent(role)}');
                         },
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
@@ -172,7 +172,7 @@ class ChatConversationsScreen extends ConsumerWidget {
 
                     return ListTile(
                       onTap: () {
-                        context.push('/chat?contactId=$contactId&contactName=${Uri.encodeComponent(contactName)}&role=${Uri.encodeComponent(role)}');
+                        context.push('/chat?contactId=$contactId&contactName=${Uri.encodeComponent(contactName)}&contactRole=${Uri.encodeComponent(role)}');
                       },
                       leading: CircleAvatar(
                         backgroundColor: AppColors.primary.withValues(alpha: 0.15),

@@ -102,9 +102,11 @@ class CitoyenReportDetailScreen extends ConsumerWidget {
         (report['location_quartier'] ?? report['quartier'] ?? '').toString();
 
     final pme = report['assignedPME'];
+    String? pmeId;
     String? pmeName;
     String? pmePhone;
     if (pme is Map) {
+      pmeId = (pme['_id'] ?? pme['id'])?.toString();
       pmeName = (pme['pmeInfo'] is Map
               ? (pme['pmeInfo']['businessName'] as String?)
               : null) ??
@@ -229,6 +231,31 @@ class CitoyenReportDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
             _buildPmeCard(context, pmeName: pmeName, pmePhone: pmePhone),
+            if (pmeId != null && pmeId.isNotEmpty && pmeName != null) ...[
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => context.push(
+                    '/chat?contactId=$pmeId&contactName=${Uri.encodeComponent(pmeName!)}&contactRole=pme',
+                  ),
+                  icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                  label: const Text(
+                    'Contacter la PME',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    elevation: 0,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 40),
           ],
         ),
