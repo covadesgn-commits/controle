@@ -88,24 +88,56 @@ class CitoyenRepository {
   /// au plus ancien) — écran « Mes signalements ».
   Future<List<Map<String, dynamic>>> getMyReports() async {
     try {
-      final response = await _apiClient.get('/api/reports/my-reports');
-      if (response.data['success'] == true && response.data['data'] != null) {
-        final list = List<Map<String, dynamic>>.from(response.data['data']);
-        list.sort((a, b) => (b['createdAt'] ?? '').compareTo(a['createdAt'] ?? ''));
-        return list;
+      return await _fetchMyReports();
+    } on DioException catch (e) {
+      // 401 transitoire juste après le login (token pas encore propagé) :
+      // un seul retry après un court délai au lieu de figer une liste vide.
+      if (e.response?.statusCode == 401) {
+        await Future.delayed(const Duration(milliseconds: 800));
+        try {
+          return await _fetchMyReports();
+        } catch (_) {}
       }
-    } catch (_) {}
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchMyReports() async {
+    final response = await _apiClient.get('/api/reports/my-reports');
+    if (response.data['success'] == true && response.data['data'] != null) {
+      final list = List<Map<String, dynamic>>.from(response.data['data']);
+      list.sort((a, b) => (b['createdAt'] ?? '').compareTo(a['createdAt'] ?? ''));
+      return list;
+    }
     return [];
   }
 
   Future<List<Map<String, dynamic>>> getRecentSubscriptions() async {
     try {
-      final response = await _apiClient.get('/api/abonnements/my-subscriptions');
-      if (response.data['success'] == true && response.data['data'] != null) {
-        final list = List<Map<String, dynamic>>.from(response.data['data']);
-        return list.take(5).toList();
+      return await _fetchRecentSubscriptions();
+    } on DioException catch (e) {
+      // 401 transitoire juste après le login : un seul retry après un court
+      // délai au lieu de figer une liste vide.
+      if (e.response?.statusCode == 401) {
+        await Future.delayed(const Duration(milliseconds: 800));
+        try {
+          return await _fetchRecentSubscriptions();
+        } catch (_) {}
       }
-    } catch (_) {}
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchRecentSubscriptions() async {
+    final response = await _apiClient.get('/api/abonnements/my-subscriptions');
+    if (response.data['success'] == true && response.data['data'] != null) {
+      final list = List<Map<String, dynamic>>.from(response.data['data']);
+      return list.take(5).toList();
+    }
     return [];
   }
 
