@@ -23,25 +23,55 @@ class UsineRepositoryImpl implements UsineRepository {
   }
 
   @override
+  Future<List<AvailableMaterial>> getReservedMaterials() async {
+    try {
+      final response = await _apiClient.get('/api/factory/materials/reserved');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = response.data['data'] as List;
+        return list.map((json) => AvailableMaterial.fromJson(json)).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  @override
   Future<void> buyMaterial({
     required String materialId,
     required String factoryId,
     required double amount,
   }) async {
-    final response = await _apiClient.post('/api/factory/materials/$materialId/request-pickup', data: {
-      'amount': amount,
-    });
-    if (response.data['success'] != true) {
-      throw Exception(response.data['message'] ?? 'Échec de l\'achat de matière');
+    try {
+      final response = await _apiClient.post('/api/factory/materials/$materialId/request-pickup', data: {
+        'amount': amount,
+      });
+      if (response.data['success'] != true) {
+        throw Exception(response.data['message'] ?? 'Échec de la réservation de la matière');
+      }
+    } on DioException catch (e) {
+      throw Exception(_serverMessage(e, 'Échec de la réservation de la matière'));
     }
   }
 
   @override
   Future<void> markMaterialRecovered(String materialId) async {
-    final response = await _apiClient.put('/api/factory/materials/$materialId/recover');
-    if (response.data['success'] != true) {
-      throw Exception(response.data['message'] ?? 'Échec de la validation de récupération');
+    try {
+      final response = await _apiClient.put('/api/factory/materials/$materialId/recover');
+      if (response.data['success'] != true) {
+        throw Exception(response.data['message'] ?? 'Échec de la validation de récupération');
+      }
+    } on DioException catch (e) {
+      throw Exception(_serverMessage(e, 'Échec de la récupération de la matière'));
     }
+  }
+
+  /// Message serveur (français) quand il existe, sinon message de repli.
+  /// Évite d'afficher la DioException brute à l'utilisateur (V2 blocage 8).
+  String _serverMessage(DioException e, String fallback) {
+    final data = e.response?.data;
+    if (data is Map && data['message'] is String && (data['message'] as String).isNotEmpty) {
+      return data['message'] as String;
+    }
+    return fallback;
   }
 
   @override

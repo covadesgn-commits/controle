@@ -23,6 +23,10 @@ final availableMaterialsProvider = FutureProvider<List<AvailableMaterial>>((ref)
   return ref.watch(usineRepositoryProvider).getAvailableMaterials();
 });
 
+final reservedMaterialsProvider = FutureProvider<List<AvailableMaterial>>((ref) async {
+  return ref.watch(usineRepositoryProvider).getReservedMaterials();
+});
+
 final factoryProductsProvider = FutureProvider<List<FactoryProduct>>((ref) async {
   return ref.watch(usineRepositoryProvider).getFactoryProducts('');
 });

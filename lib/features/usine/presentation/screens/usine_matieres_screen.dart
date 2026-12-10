@@ -26,6 +26,11 @@ class UsineMatieresScreen extends ConsumerWidget {
         centerTitle: false,
         actions: [
           IconButton(
+            icon: const Icon(Icons.inventory_2_outlined, color: AppColors.primary),
+            onPressed: () => context.push('/usine/reservations'),
+            tooltip: 'Mes réservations',
+          ),
+          IconButton(
             icon: const Icon(Icons.forum_outlined, color: AppColors.primary),
             onPressed: () => context.push('/conversations'),
             tooltip: 'Messagerie ZTT',
@@ -67,15 +72,16 @@ class UsineMatieresScreen extends ConsumerWidget {
                         amount: material.pricePerUnit * material.quantity,
                       );
                       ref.invalidate(availableMaterialsProvider);
+                      ref.invalidate(reservedMaterialsProvider);
                       messenger.showSnackBar(
                         SnackBar(
-                          content: Text('${material.material} réservé avec succès ! Transmis au ZTT.'),
+                          content: Text('${material.material} réservé avec succès ! Transmis au ZTT. Retrouvez-le dans Mes réservations.'),
                           backgroundColor: AppColors.primary,
                         ),
                       );
                     } catch (e) {
                       messenger.showSnackBar(
-                        SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: AppColors.error),
                       );
                     }
                   },
@@ -92,7 +98,7 @@ class UsineMatieresScreen extends ConsumerWidget {
                       );
                     } catch (e) {
                       messenger.showSnackBar(
-                        SnackBar(content: Text('Erreur: $e'), backgroundColor: AppColors.error),
+                        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: AppColors.error),
                       );
                     }
                   },

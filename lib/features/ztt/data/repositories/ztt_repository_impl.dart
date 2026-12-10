@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/services/api_client.dart';
+import '../../domain/models/ztt_delivery.dart';
 import '../../domain/models/ztt_report.dart';
 import '../../domain/models/factory_model.dart';
 import '../../domain/repositories/ztt_repository.dart';
@@ -88,5 +90,49 @@ class ZttRepositoryImpl implements IZttRepository {
       }
     } catch (_) {}
     return [];
+  }
+
+  @override
+  Future<List<ZttDelivery>> getPendingDeliveries() async {
+    try {
+      final response = await _apiClient.get('/api/ztt/deliveries');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = response.data['data'] as List;
+        return list
+            .map((json) => ZttDelivery.fromJson(Map<String, dynamic>.from(json as Map)))
+            .toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  @override
+  Future<void> receiveDelivery({
+    required String reportId,
+    required double receivedWeight,
+    String? notes,
+  }) async {
+    try {
+      final response = await _apiClient.post('/api/ztt/entries', data: {
+        'reportId': reportId,
+        'receivedWeight': receivedWeight,
+        if (notes != null && notes.isNotEmpty) 'notes': notes,
+      });
+      if (response.data['success'] != true) {
+        throw Exception(response.data['message'] ?? 'Échec de la réception du lot');
+      }
+    } on DioException catch (e) {
+      throw Exception(_serverMessage(e, 'Échec de la réception du lot'));
+    }
+  }
+
+  /// Message serveur (français) quand il existe, sinon message de repli.
+  /// Évite d'afficher la DioException brute à l'utilisateur.
+  String _serverMessage(DioException e, String fallback) {
+    final data = e.response?.data;
+    if (data is Map && data['message'] is String && (data['message'] as String).isNotEmpty) {
+      return data['message'] as String;
+    }
+    return fallback;
   }
 }

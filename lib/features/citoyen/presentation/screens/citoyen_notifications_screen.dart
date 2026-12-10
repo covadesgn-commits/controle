@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/providers/notifications_provider.dart';
@@ -6,6 +7,15 @@ import '../../../../shared/models/app_notification.dart';
 
 class CitoyenNotificationsScreen extends ConsumerWidget {
   const CitoyenNotificationsScreen({super.key});
+
+  /// Notification d'arrivage ZTT : le tap doit ouvrir l'écran de réception
+  /// (V2 blocage 7 : la notification ne faisait que marquer comme lu).
+  bool _isZttDeliveryNotification(AppNotification notification) {
+    final title = notification.title.toLowerCase();
+    return notification.type == 'collection_scheduled' ||
+        title.contains('arrivage') ||
+        title.contains('livré en ztt');
+  }
 
   void _showNotificationDetails(BuildContext context, WidgetRef ref, AppNotification notification) {
     if (!notification.isRead) {
@@ -96,6 +106,30 @@ class CitoyenNotificationsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (_isZttDeliveryNotification(notification)) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        context.push('/dashboard-ztt/reception');
+                      },
+                      icon: const Icon(Icons.scale_outlined, size: 20),
+                      label: const Text(
+                        'Voir les lots à réceptionner',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 Row(
                   children: [

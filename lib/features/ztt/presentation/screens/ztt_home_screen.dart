@@ -3,12 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/notification_badge_icon.dart';
+import '../providers/ztt_providers.dart';
 
 class ZttHomeScreen extends ConsumerWidget {
   const ZttHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final pendingCount =
+        ref.watch(zttPendingDeliveriesProvider).valueOrNull?.length ?? 0;
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
@@ -80,6 +83,25 @@ class ZttHomeScreen extends ConsumerWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/dashboard-ztt/reception'),
+                  icon: const Icon(Icons.scale_outlined, color: AppColors.primary),
+                  label: Text(
+                    pendingCount > 0
+                        ? 'Lots à réceptionner ($pendingCount)'
+                        : 'Lots à réceptionner',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primary),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.primary, width: 1.5),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
               ),

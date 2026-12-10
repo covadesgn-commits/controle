@@ -4,6 +4,9 @@ import '../models/available_material.dart';
 
 abstract class UsineRepository {
   Future<List<AvailableMaterial>> getAvailableMaterials();
+
+  /// Lots réservés par cette usine (statut « réservé »), à récupérer.
+  Future<List<AvailableMaterial>> getReservedMaterials();
   Future<void> buyMaterial({
     required String materialId,
     required String factoryId,
