@@ -26,8 +26,14 @@ class _ChatConversationsScreenState
     // les sessions, donc sans ce rechargement l'écran affichait encore les
     // conversations et partenaires du compte précédent — y compris
     // l'utilisateur courant lui-même comme partenaire (blocage V2 n°3).
-    ref.invalidate(chatConversationsProvider);
-    ref.invalidate(availableContactsProvider);
+    // NB : ref.invalidate() ne peut pas être appelé dans initState() — il
+    // dépend du ProviderScope hérité, encore en cours d'initialisation
+    // (écran rouge sinon) — on diffère donc après la première frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(chatConversationsProvider);
+      ref.invalidate(availableContactsProvider);
+    });
   }
 
   Future<void> _loadCurrentUserId() async {
