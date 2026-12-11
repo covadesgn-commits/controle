@@ -2,21 +2,89 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../core/services/token_storage_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../providers/chat_provider.dart';
 
-class ChatConversationsScreen extends ConsumerWidget {
+class ChatConversationsScreen extends ConsumerStatefulWidget {
   const ChatConversationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChatConversationsScreen> createState() =>
+      _ChatConversationsScreenState();
+}
+
+class _ChatConversationsScreenState
+    extends ConsumerState<ChatConversationsScreen> {
+  String? _currentUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrentUserId();
+    // Recharger à chaque ouverture : les fournisseurs sont conservés entre
+    // les sessions, donc sans ce rechargement l'écran affichait encore les
+    // conversations et partenaires du compte précédent — y compris
+    // l'utilisateur courant lui-même comme partenaire (blocage V2 n°3).
+    // NB : ref.invalidate() ne peut pas être appelé dans initState() — il
+    // dépend du ProviderScope hérité, encore en cours d'initialisation
+    // (écran rouge sinon) — on diffère donc après la première frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(chatConversationsProvider);
+      ref.invalidate(availableContactsProvider);
+    });
+  }
+
+  Future<void> _loadCurrentUserId() async {
+    final userData = await TokenStorageService.getUserData();
+    if (mounted && userData != null) {
+      setState(() {
+        _currentUserId =
+            (userData['_id'] ?? userData['id'] ?? '').toString();
+      });
+    }
+  }
+
+  /// L'utilisateur courant ne peut pas être son propre partenaire : toute
+  /// entrée le désignant (donnée périmée d'une session précédente) est
+  /// écartée pour éviter d'ouvrir un thread « soi-même ».
+  bool _isSelf(Map<String, dynamic> entry) {
+    if (_currentUserId == null || _currentUserId!.isEmpty) return false;
+    final contact = entry['contact'] as Map<String, dynamic>?;
+    final id = ((contact?['_id'] ?? contact?['id']) ?? entry['_id'] ?? entry['id'] ?? '')
+        .toString();
+    return id.isNotEmpty && id == _currentUserId;
+  }
+
+  void _openChat(String id, String name, String role) {
+    if (id.isEmpty) return;
+    if (_currentUserId != null &&
+        _currentUserId!.isNotEmpty &&
+        id == _currentUserId) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Impossible d\'ouvrir une conversation avec vous-même. Choisissez un partenaire.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    context.push(
+        '/chat?contactId=$id&contactName=${Uri.encodeComponent(name)}&contactRole=${Uri.encodeComponent(role)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final conversationsAsync = ref.watch(chatConversationsProvider);
     final contactsAsync = ref.watch(availableContactsProvider);
 
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Messagerie & Échanges', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Messagerie & Échanges',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
@@ -43,11 +111,15 @@ class ChatConversationsScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.handshake_outlined, size: 18, color: AppColors.primary),
+                  const Icon(Icons.handshake_outlined,
+                      size: 18, color: AppColors.primary),
                   const SizedBox(width: 8),
                   const Text(
                     'Partenaires disponibles',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary),
                   ),
                 ],
               ),
@@ -56,13 +128,16 @@ class ChatConversationsScreen extends ConsumerWidget {
               height: 104,
               child: contactsAsync.when(
                 data: (contacts) {
-                  if (contacts.isEmpty) {
+                  final visible =
+                      contacts.where((c) => !_isSelf(c)).toList();
+                  if (visible.isEmpty) {
                     return const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: Center(
                         child: Text(
                           'Aucun partenaire enregistré pour l\'instant',
-                          style: TextStyle(color: AppColors.textHint, fontSize: 13),
+                          style: TextStyle(
+                              color: AppColors.textHint, fontSize: 13),
                         ),
                       ),
                     );
@@ -70,29 +145,33 @@ class ChatConversationsScreen extends ConsumerWidget {
                   return ListView.builder(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    itemCount: contacts.length,
+                    itemCount: visible.length,
                     itemBuilder: (context, index) {
-                      final c = contacts[index];
+                      final c = visible[index];
                       final name = (c['name'] ?? 'Partenaire').toString();
                       final id = (c['_id'] ?? c['id'] ?? '').toString();
                       final role = (c['role'] ?? '').toString();
 
                       return InkWell(
-                        onTap: () {
-                          context.push('/chat?contactId=$id&contactName=${Uri.encodeComponent(name)}&contactRole=${Uri.encodeComponent(role)}');
-                        },
+                        onTap: () => _openChat(id, name, role),
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           width: 82,
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 8),
                           child: Column(
                             children: [
                               CircleAvatar(
                                 radius: 24,
-                                backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                                backgroundColor: AppColors.primary
+                                    .withValues(alpha: 0.15),
                                 child: Text(
-                                  name.isNotEmpty ? name[0].toUpperCase() : 'P',
-                                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                                  name.isNotEmpty
+                                      ? name[0].toUpperCase()
+                                      : 'P',
+                                  style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -101,7 +180,9 @@ class ChatConversationsScreen extends ConsumerWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500),
+                                style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -110,7 +191,9 @@ class ChatConversationsScreen extends ConsumerWidget {
                     },
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                loading: () => const Center(
+                    child:
+                        CircularProgressIndicator(color: AppColors.primary)),
                 error: (_, __) => const SizedBox(),
               ),
             ),
@@ -121,29 +204,40 @@ class ChatConversationsScreen extends ConsumerWidget {
               padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Text(
                 'Discussions récentes',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary),
               ),
             ),
             conversationsAsync.when(
               data: (conversations) {
-                if (conversations.isEmpty) {
+                final visible = conversations
+                    .where((conv) => !_isSelf(conv))
+                    .toList();
+                if (visible.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.all(32.0),
                     child: Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.forum_outlined, size: 48, color: Colors.grey.shade400),
+                          Icon(Icons.forum_outlined,
+                              size: 48, color: Colors.grey.shade400),
                           const SizedBox(height: 12),
                           const Text(
                             'Aucune discussion active',
-                            style: TextStyle(color: AppColors.textSecondary, fontSize: 15, fontWeight: FontWeight.w500),
+                            style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500),
                           ),
                           const SizedBox(height: 6),
                           const Text(
                             'Sélectionnez un partenaire ci-dessus pour entamer un échange direct.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: AppColors.textHint, fontSize: 13),
+                            style: TextStyle(
+                                color: AppColors.textHint, fontSize: 13),
                           ),
                         ],
                       ),
@@ -154,15 +248,20 @@ class ChatConversationsScreen extends ConsumerWidget {
                 return ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: conversations.length,
+                  itemCount: visible.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, index) {
-                    final conv = conversations[index];
-                    final contact = conv['contact'] as Map<String, dynamic>? ?? {};
-                    final lastMsg = conv['lastMessage'] as Map<String, dynamic>? ?? {};
-                    final unreadCount = (conv['unreadCount'] as num?)?.toInt() ?? 0;
-                    final contactName = (contact['name'] ?? 'Partenaire').toString();
-                    final contactId = (contact['_id'] ?? contact['id'] ?? '').toString();
+                    final conv = visible[index];
+                    final contact =
+                        conv['contact'] as Map<String, dynamic>? ?? {};
+                    final lastMsg =
+                        conv['lastMessage'] as Map<String, dynamic>? ?? {};
+                    final unreadCount =
+                        (conv['unreadCount'] as num?)?.toInt() ?? 0;
+                    final contactName =
+                        (contact['name'] ?? 'Partenaire').toString();
+                    final contactId =
+                        (contact['_id'] ?? contact['id'] ?? '').toString();
                     final role = (contact['role'] ?? '').toString();
 
                     DateTime? date;
@@ -171,27 +270,35 @@ class ChatConversationsScreen extends ConsumerWidget {
                     }
 
                     return ListTile(
-                      onTap: () {
-                        context.push('/chat?contactId=$contactId&contactName=${Uri.encodeComponent(contactName)}&contactRole=${Uri.encodeComponent(role)}');
-                      },
+                      onTap: () => _openChat(contactId, contactName, role),
                       leading: CircleAvatar(
-                        backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                        backgroundColor:
+                            AppColors.primary.withValues(alpha: 0.15),
                         child: Text(
-                          contactName.isNotEmpty ? contactName[0].toUpperCase() : 'P',
-                          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                          contactName.isNotEmpty
+                              ? contactName[0].toUpperCase()
+                              : 'P',
+                          style: const TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.bold),
                         ),
                       ),
                       title: Text(
                         contactName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 15),
                       ),
                       subtitle: Text(
                         lastMsg['content']?.toString() ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: unreadCount > 0 ? AppColors.textPrimary : AppColors.textSecondary,
-                          fontWeight: unreadCount > 0 ? FontWeight.w600 : FontWeight.normal,
+                          color: unreadCount > 0
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary,
+                          fontWeight: unreadCount > 0
+                              ? FontWeight.w600
+                              : FontWeight.normal,
                         ),
                       ),
                       trailing: Column(
@@ -201,19 +308,24 @@ class ChatConversationsScreen extends ConsumerWidget {
                           if (date != null)
                             Text(
                               DateFormat('dd/MM HH:mm').format(date),
-                              style: const TextStyle(fontSize: 11, color: AppColors.textHint),
+                              style: const TextStyle(
+                                  fontSize: 11, color: AppColors.textHint),
                             ),
                           if (unreadCount > 0) ...[
                             const SizedBox(height: 4),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2),
                               decoration: const BoxDecoration(
                                 color: AppColors.primary,
                                 shape: BoxShape.circle,
                               ),
                               child: Text(
                                 '$unreadCount',
-                                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold),
                               ),
                             ),
                           ],
@@ -223,11 +335,21 @@ class ChatConversationsScreen extends ConsumerWidget {
                   },
                 );
               },
-              loading: () => const Center(child: Padding(
+              loading: () => const Center(
+                  child: Padding(
                 padding: EdgeInsets.all(24.0),
                 child: CircularProgressIndicator(color: AppColors.primary),
               )),
-              error: (err, _) => Center(child: Text('Erreur: $err')),
+              error: (err, _) => const Center(
+                  child: Padding(
+                padding: EdgeInsets.all(24.0),
+                child: Text(
+                  'Impossible de charger les discussions. Vérifiez votre connexion puis réessayez.',
+                  textAlign: TextAlign.center,
+                  style:
+                      TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                ),
+              )),
             ),
           ],
         ),
