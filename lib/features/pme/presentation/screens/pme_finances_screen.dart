@@ -127,7 +127,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                         children: [
                           const Icon(Icons.card_membership, size: 14),
                           const SizedBox(width: 8),
-                          Text('Abonnements (${clientsAsync.value?.length ?? 0})'),
+                          const Text('Abonnements'),
                         ],
                       ),
                     ),
@@ -137,7 +137,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                         children: [
                           const Icon(Icons.receipt_long, size: 14),
                           const SizedBox(width: 8),
-                          Text('Historique (${paymentHistoryAsync.value?.length ?? 0})'),
+                          const Text('Historique'),
                         ],
                       ),
                     ),
@@ -147,7 +147,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                         children: [
                           const Icon(Icons.description_outlined, size: 14),
                           const SizedBox(width: 8),
-                          Text('Factures (${invoicesAsync.value?.length ?? 0})'),
+                          const Text('Factures'),
                         ],
                       ),
                     ),
