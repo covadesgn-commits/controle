@@ -110,9 +110,16 @@ class RealtimeNotificationService {
             .enableReconnection()
             .setReconnectionAttempts(999)
             .setReconnectionDelay(2500)
+            .enableForceNew()
             .disableAutoConnect()
             .build(),
       );
+      // Blocage 5 — socket_io_client renvoie le PREMIER socket cree pour
+      // une URL sans chemin (test sameNamespace sur parsed.path='' vs
+      // cle '/' dans nsps : jamais vrai), avec son auth d'origine. Sans
+      // cette ligne, un login reussi represente quand meme le token
+      // invalide du demarrage et le temps reel reste mort.
+      socket.auth = {'token': resolvedToken};
 
       socket.onConnect((_) {
         if (kDebugMode) {
