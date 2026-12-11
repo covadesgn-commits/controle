@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/guinea_geography.dart';
 import '../../../../core/providers/location_provider.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../../core/services/token_storage_service.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../data/repositories/citoyen_repository.dart';
@@ -31,6 +32,11 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
   int _audioDuration = 0;
   bool _isLoading = false;
   bool _isLoadingLocation = false;
+  /// Photo obligatoire : erreur persistante sous la carte photo (blocage V2
+  /// n°12 — la SnackBar seule ne suffisait pas, l'échec paraissait silencieux).
+  bool _photoError = false;
+  /// Dernière erreur GPS affichée en dur sous le bouton (blocage V2 n°13).
+  String? _locationError;
   final bool _useAI = false;
   double _lat = 0.0;
   double _lng = 0.0;
@@ -120,6 +126,7 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
 
       setState(() {
         _selectedImage = File(image.path);
+        _photoError = false;
       });
     } catch (e) {
       if (mounted) {
@@ -129,7 +136,10 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
   }
 
   Future<void> _getCurrentPosition() async {
-    setState(() => _isLoadingLocation = true);
+    setState(() {
+      _isLoadingLocation = true;
+      _locationError = null;
+    });
     try {
       final locationService = ref.read(locationServiceProvider);
       final location = await locationService.getCurrentLocation();
@@ -161,18 +171,44 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
         );
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur GPS: $e')));
+      // LocationException porte déjà un message clair en français (dont le
+      // timeout ~10 s du LocationService) : l'afficher tel quel, en dur.
+      final message = e is LocationException
+          ? e.message
+          : 'Erreur GPS: $e';
+      if (mounted) {
+        setState(() => _locationError = message);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoadingLocation = false);
     }
   }
 
   void _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedImage == null) {
+    if (!_formKey.currentState!.validate()) {
+      // L'erreur de champ peut être hors écran : le signaler aussi par SnackBar.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Veuillez ajouter une photo du déchet.'),
+          content: Text('Veuillez compléter les champs en rouge avant d\'envoyer le signalement.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    if (_selectedImage == null) {
+      setState(() => _photoError = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ajoutez une photo du dépôt pour envoyer le signalement.'),
+          backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -366,7 +402,10 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
                 title: 'Photo du déchet *',
                 subtitle: 'Prenez une photo claire pour aider les équipes de collecte',
                 icon: Icons.camera_alt_outlined,
-                child: GestureDetector(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
                   onTap: () {
                     showModalBottomSheet(
                       context: context,
@@ -421,9 +460,11 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
                       color: AppColors.getSurfaceColor(context),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: _selectedImage != null
-                            ? AppColors.primary
-                            : AppColors.getBorderColor(context),
+                        color: _photoError
+                            ? AppColors.error
+                            : _selectedImage != null
+                                ? AppColors.primary
+                                : AppColors.getBorderColor(context),
                         width: 1.5,
                       ),
                       boxShadow: [
@@ -487,6 +528,23 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
                       ],
                     ),
                   ),
+                ),
+                    if (_photoError) ...[
+                      const SizedBox(height: 8),
+                      const Row(
+                        children: [
+                          Icon(Icons.error_outline, color: AppColors.error, size: 16),
+                          SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Ajoutez une photo du dépôt pour envoyer le signalement.',
+                              style: TextStyle(color: AppColors.error, fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
 
@@ -686,6 +744,22 @@ class _ReportWasteScreenState extends ConsumerState<ReportWasteScreen> {
                         ),
                       ),
                     ),
+                    if (_locationError != null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.error_outline, color: AppColors.error, size: 16),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _locationError!,
+                              style: const TextStyle(color: AppColors.error, fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
 
                     const SizedBox(height: 14),
 

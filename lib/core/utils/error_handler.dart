@@ -37,8 +37,10 @@ class ErrorHandler {
       final data = e.response?.data as Map;
       if (data['message'] != null && data['message'].toString().isNotEmpty) {
         final serverMsg = data['message'].toString();
-        if (serverMsg.toLowerCase().contains('invalid credentials')) {
-          return 'Email / Nom d\'utilisateur ou mot de passe incorrect.';
+        if (serverMsg.toLowerCase().contains('invalid credentials') ||
+            serverMsg.toLowerCase().contains('mot de passe incorrect')) {
+          // Connexion par téléphone, pas par email.
+          return 'Numéro de téléphone ou mot de passe incorrect.';
         }
         return serverMsg;
       }

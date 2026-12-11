@@ -41,6 +41,11 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
   String? _selectedFactoryId;
   String? _selectedFactoryName;
   bool _isLoading = false;
+  /// Erreurs persistantes (V2 flux 37 : tri sans usine = silence total).
+  /// Une SnackBar seule ne suffit pas : le message reste affiché sous le
+  /// champ tant que l'utilisateur ne corrige pas.
+  String? _lieuError;
+  String? _factoryError;
 
   @override
   void initState() {
@@ -76,6 +81,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     
     if (_selectedLieu == 'Sélectionner un lieu') {
+      setState(() => _lieuError = 'Veuillez sélectionner un lieu de tri');
       final messenger = ScaffoldMessenger.of(context);
       messenger.hideCurrentSnackBar();
       final snack = messenger.showSnackBar(
@@ -93,6 +99,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
     }
     
     if (_selectedFactoryId == null) {
+      setState(() => _factoryError = 'Veuillez sélectionner une usine destinataire');
       final messenger = ScaffoldMessenger.of(context);
       messenger.hideCurrentSnackBar();
       final snack = messenger.showSnackBar(
@@ -280,6 +287,7 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
       setState(() {
         _selectedFactoryId = selected['id'];
         _selectedFactoryName = selected['name'];
+        _factoryError = null;
       });
     }
   }
@@ -435,8 +443,26 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                       items: _lieux.map((l) {
                         return DropdownMenuItem(value: l, child: Text(l, style: const TextStyle(fontSize: 15)));
                       }).toList(),
-                      onChanged: (val) => setState(() => _selectedLieu = val!),
+                      onChanged: (val) => setState(() {
+                        _selectedLieu = val!;
+                        _lieuError = null;
+                      }),
                     ),
+                    if (_lieuError != null) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red, size: 16),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _lieuError!,
+                              style: const TextStyle(color: Colors.red, fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 32),
 
                     // Répartition par type
@@ -477,6 +503,21 @@ class _ZttSortingFormScreenState extends ConsumerState<ZttSortingFormScreen> {
                     const Text('Usine destinataire *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF4B5563))),
                     const SizedBox(height: 8),
                     _buildFactorySelector(factoriesAsync),
+                    if (_factoryError != null) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red, size: 16),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _factoryError!,
+                              style: const TextStyle(color: Colors.red, fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (_selectedFactoryId != null) ...[
                       const SizedBox(height: 6),
                       Align(

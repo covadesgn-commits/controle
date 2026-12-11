@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +34,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   
   bool _isLoading = false;
   bool _isLocating = false;
+  /// Erreur serveur affichée en dur sous le bouton (reste visible : une
+  /// inscription qui échoue ne doit jamais paraître « sans effet », V2 flux 1).
+  String? _errorMessage;
+
+  void _clearError() {
+    if (_errorMessage != null) setState(() => _errorMessage = null);
+  }
   
   double? _latitude;
   double? _longitude;
@@ -71,6 +79,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      ).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException(
+          'Impossible de récupérer votre position. Vérifiez le GPS ou choisissez Labé Centre.',
+        ),
       );
 
       _latitude = position.latitude;
@@ -112,9 +125,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final message = e is TimeoutException
+            ? 'Impossible de récupérer votre position. Vérifiez le GPS ou choisissez Labé Centre.'
+            : 'Erreur de détection GPS: ${e.toString()}';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur de détection GPS: ${e.toString()}'),
+            content: Text(message),
             backgroundColor: AppColors.error,
           ),
         );
@@ -147,7 +163,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       return;
     }
     
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final authRepository = ref.read(authRepositoryProvider);
       
@@ -233,6 +252,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } catch (e) {
       if (mounted) {
         final errorMsg = ErrorHandler.getErrorMessage(e);
+        setState(() => _errorMessage = errorMsg);
         if (errorMsg.contains('mairie enregistrée')) {
           showDialog(
             context: context,
@@ -342,6 +362,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               padding: const EdgeInsets.all(24.0),
               child: Form(
                 key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -359,6 +380,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _nomController,
                       hintText: nameHint,
                       prefixIcon: widget.role == 'pme' || widget.role == 'usine' ? Icons.business_outlined : Icons.person_outline,
+                      onChanged: (_) => _clearError(),
                       validator: (val) => val == null || val.trim().isEmpty ? 'Veuillez saisir votre nom' : null,
                     ),
                     const SizedBox(height: 16),
@@ -369,6 +391,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       hintText: 'Numéro de téléphone (ex: 622112233)',
                       prefixIcon: Icons.phone_outlined,
                       keyboardType: TextInputType.phone,
+                      onChanged: (_) => _clearError(),
                       validator: (val) => val == null || val.trim().isEmpty ? 'Veuillez saisir votre numéro de téléphone' : null,
                     ),
                     const SizedBox(height: 16),
@@ -459,6 +482,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       hintText: 'Mot de passe',
                       prefixIcon: Icons.lock_outline,
                       obscureText: true,
+                      onChanged: (_) => _clearError(),
                       validator: (val) {
                         if (val == null || val.isEmpty) return 'Veuillez créer un mot de passe';
                         if (val.length < 6) return 'Le mot de passe doit faire au moins 6 caractères';
@@ -473,6 +497,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       hintText: 'Confirmer le mot de passe',
                       prefixIcon: Icons.lock_outline,
                       obscureText: true,
+                      onChanged: (_) => _clearError(),
                       validator: (val) {
                         if (val == null || val.isEmpty) return 'Veuillez confirmer votre mot de passe';
                         if (val != _passwordController.text) return 'Les mots de passe ne correspondent pas';
@@ -487,6 +512,41 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       isLoading: _isLoading,
                       onPressed: _register,
                     ),
+                    // Erreur serveur persistante (V2 flux 1) : reste
+                    // affichée tant que l'utilisateur ne retente pas.
+                    if (_errorMessage != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.error.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.error.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: AppColors.error,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _errorMessage!,
+                                style: const TextStyle(
+                                  color: AppColors.error,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
