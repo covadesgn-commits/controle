@@ -56,7 +56,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // Recharger le thread à chaque ouverture : sans cela, le thread d'un
     // compte précédent (même identifiant de contact) pouvait s'afficher
     // pour le compte courant.
-    ref.invalidate(chatMessagesProvider(widget.contactId));
+    // NB : ref.invalidate() ne peut pas être appelé dans initState() — il
+    // dépend du ProviderScope hérité, encore en cours d'initialisation
+    // (écran rouge sinon) — on diffère donc après la première frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.invalidate(chatMessagesProvider(widget.contactId));
+    });
   }
 
   Future<void> _loadUser() async {
