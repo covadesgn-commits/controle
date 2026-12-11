@@ -1,15 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/token_storage_service.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/node_mairie_repository.dart';
 import '../../domain/models/mairie_map_marker.dart';
 
 export '../../data/repositories/node_mairie_repository.dart' show mairieRepositoryProvider;
 
 final mairieRecentReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getRecentReports();
 });
 
 final mapMarkersProvider = FutureProvider<List<MairieMapMarker>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(mairieRepositoryProvider);
   final rawMarkers = await repository.getMapMarkers();
   
@@ -22,46 +30,74 @@ final mapMarkersProvider = FutureProvider<List<MairieMapMarker>>((ref) async {
 });
 
 final mairieTotalReportsCountProvider = FutureProvider<int>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return 0;
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getTotalReportsCount();
 });
 
 final mairiePendingReportsCountProvider = FutureProvider<int>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return 0;
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getPendingReportsCount();
 });
 
 final mairieResolvedReportsCountProvider = FutureProvider<int>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return 0;
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getResolvedReportsCount();
 });
 
 final mairieServicesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getMunicipalServices();
 });
 
 final mairieProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté (blocage 10
+  // « profil mairie = identité du compte seed » a la même racine).
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return null;
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getProfile();
 });
 
 final mairiePmesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getPmesInCommune();
 });
 
 final mairieZttsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getZttsInCommune();
 });
 
 final mairieGlobalStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return {};
   final repository = ref.watch(mairieRepositoryProvider);
   return repository.getGlobalStats();
 });
 
 final mairieRecentActivitiesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final reports = await ref.watch(mairieRecentReportsProvider.future);
 
   return reports.map((report) {

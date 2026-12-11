@@ -1,22 +1,38 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/token_storage_service.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/citoyen_repository.dart';
 
 final myReportsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getMyReports();
 });
 
 final recentReportsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getRecentReports();
 });
 
 final recentSubscriptionsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getRecentSubscriptions();
 });
 
 final recentActionsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté (les deux
+  // sources ci-dessous le sont aussi, mais la garde explicite évite
+  // d'afficher les actions récentes de l'ancien compte).
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   // Attendre les deux sources au lieu de renvoyer [] pendant le chargement :
   // sinon l'accueil affiche "Aucune action récente" alors que les données
   // arrivent, et un 401 transitoire (token pas encore propagé, avalé par le
@@ -69,26 +85,42 @@ final recentActionsProvider = FutureProvider.autoDispose<List<Map<String, dynami
 });
 
 final productsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getProducts();
 });
 
 final reportCountProvider = FutureProvider<int>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return 0;
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getReportCount();
 });
 
 final activePMESubscriptionProvider = FutureProvider<String?>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return null;
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getActivePMESubscription();
 });
 
 final userProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  // Blocage 4 — cache de session : c'est ce provider qui affichait
+  // « Bienvenue Aïssatou Diallo » après l'OTP d'un nouveau compte.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return null;
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getProfile();
 });
 
 final myOrdersProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  // Blocage 4 — cache de session : lié au compte connecté.
+  final sessionUser = ref.watch(currentUserProvider);
+  if (sessionUser == null && !TokenStorageService.isLoggedIn) return [];
   final repository = ref.watch(citoyenRepositoryProvider);
   return repository.getMyOrders();
 });
