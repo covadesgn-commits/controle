@@ -213,54 +213,6 @@ class PmeEntrepriseScreen extends ConsumerWidget {
 
                 const SizedBox(height: 32),
                 const Text(
-                  'Engagement CoVaDeS',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      _buildActionTile(
-                        context,
-                        icon: Icons.volunteer_activism_outlined,
-                        title: 'Contribuer à CoVaDeS',
-                        onTap: () {},
-                      ),
-                      _divider(context),
-                      _buildActionTile(
-                        context,
-                        icon: Icons.star_outline_rounded,
-                        title: 'Noter l’application',
-                        onTap: () {},
-                      ),
-                      _divider(context),
-                      _buildActionTile(
-                        context,
-                        icon: Icons.chat_bubble_outline_rounded,
-                        title: 'Avis et commentaires',
-                        onTap: () {},
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-                const Text(
                   'Préférences',
                   style: TextStyle(
                     fontSize: 16,
@@ -288,15 +240,7 @@ class PmeEntrepriseScreen extends ConsumerWidget {
                         icon: Icons.language_outlined,
                         title: 'Langue',
                         subtitle: 'Français',
-                        onTap: () {},
-                      ),
-                      _divider(context),
-                      _buildActionTile(
-                        context,
-                        icon: Icons.palette_outlined,
-                        title: 'Thème de l\'application',
-                        subtitle: 'Mode Clair',
-                        onTap: () {},
+                        onTap: () => _showLanguageDialog(context),
                       ),
                     ],
                   ),
@@ -439,6 +383,24 @@ class PmeEntrepriseScreen extends ConsumerWidget {
               color: AppColors.getTextSecondaryColor(context),
               fontWeight: FontWeight.w500,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLanguageDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Langue'),
+        content: const Text(
+          'Français : seule langue disponible pour l\u2019instant.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
           ),
         ],
       ),
