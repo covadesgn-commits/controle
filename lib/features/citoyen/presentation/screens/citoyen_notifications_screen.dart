@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/providers/notifications_provider.dart';
@@ -7,9 +8,27 @@ import '../../../../shared/models/app_notification.dart';
 class CitoyenNotificationsScreen extends ConsumerWidget {
   const CitoyenNotificationsScreen({super.key});
 
+  /// Notification d'arrivage ZTT : le tap doit ouvrir l'écran de réception
+  /// (V2 blocage 7 : la notification ne faisait que marquer comme lu).
+  bool _isZttDeliveryNotification(AppNotification notification) {
+    final title = notification.title.toLowerCase();
+    return notification.type == 'collection_scheduled' ||
+        title.contains('arrivage') ||
+        title.contains('livré en ztt');
+  }
+
   void _showNotificationDetails(BuildContext context, WidgetRef ref, AppNotification notification) {
     if (!notification.isRead) {
       NotificationActions.markAsRead(ref, notification.id);
+    }
+
+    // Notification d'arrivage ZTT : ouvrir directement l'ecran de reception
+    // (V2 blocage 7). Le detail en bottom sheet ne s'affiche pas sur cet
+    // ecran (defaut pre-existant, tous types de notifications concernes),
+    // la navigation directe evite ce passage.
+    if (_isZttDeliveryNotification(notification)) {
+      context.push('/dashboard-ztt/reception');
+      return;
     }
 
     final dateFormatted =

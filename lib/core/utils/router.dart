@@ -58,6 +58,7 @@ import '../../features/usine/presentation/screens/usine_matiere_detail_screen.da
 import '../../features/usine/domain/models/available_material.dart';
 import '../../features/usine/presentation/screens/usine_commande_detail_screen.dart';
 import '../../features/usine/presentation/screens/usine_notifications_screen.dart';
+import '../../features/usine/presentation/screens/usine_reservations_screen.dart';
 
 // PME Screens
 import '../../features/pme/presentation/screens/pme_shell_screen.dart';
@@ -79,6 +80,7 @@ import '../../features/ztt/presentation/screens/ztt_history_screen.dart';
 import '../../features/ztt/presentation/screens/ztt_factory_screen.dart';
 import '../../features/ztt/presentation/screens/ztt_profil_screen.dart';
 import '../../features/ztt/presentation/screens/ztt_sorting_form_screen.dart';
+import '../../features/ztt/presentation/screens/ztt_reception_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -388,6 +390,11 @@ final goRouter = GoRouter(
       builder: (context, state) => const ZttSortingFormScreen(),
     ),
     GoRoute(
+      path: '/dashboard-ztt/reception',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const ZttReceptionScreen(),
+    ),
+    GoRoute(
       path: '/admin',
       builder: (context, state) => const AdminHomeScreen(),
     ),
@@ -565,6 +572,11 @@ final goRouter = GoRouter(
       path: '/usine/notifications',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const UsineNotificationsScreen(),
+    ),
+    GoRoute(
+      path: '/usine/reservations',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const UsineReservationsScreen(),
     ),
     GoRoute(
       path: '/pme_notifications',

@@ -74,7 +74,7 @@ class _UsineMatiereDetailScreenState extends ConsumerState<UsineMatiereDetailScr
         setState(() => _isLoading = false);
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Erreur: $e'),
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
             backgroundColor: AppColors.error,
           ),
         );
@@ -110,7 +110,7 @@ class _UsineMatiereDetailScreenState extends ConsumerState<UsineMatiereDetailScr
         setState(() => _isLoading = false);
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Erreur: $e'),
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
             backgroundColor: AppColors.error,
           ),
         );

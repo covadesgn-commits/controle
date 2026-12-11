@@ -33,6 +33,10 @@ final availableMaterialsProvider = FutureProvider<List<AvailableMaterial>>((ref)
   return ref.watch(usineRepositoryProvider).getAvailableMaterials();
 });
 
+final reservedMaterialsProvider = FutureProvider<List<AvailableMaterial>>((ref) async {
+  return ref.watch(usineRepositoryProvider).getReservedMaterials();
+});
+
 final factoryProductsProvider = FutureProvider<List<FactoryProduct>>((ref) async {
   // Blocage 4 — cache de session : lié au compte connecté.
   final sessionUser = ref.watch(currentUserProvider);
