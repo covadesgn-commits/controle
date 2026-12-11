@@ -109,6 +109,8 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                 padding: const EdgeInsets.all(4),
                 child: TabBar(
                   controller: _tabController,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.center,
                   indicator: BoxDecoration(
                     color: AppColors.primary,
                     borderRadius: BorderRadius.circular(10),
@@ -116,14 +118,14 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                   indicatorSize: TabBarIndicatorSize.tab,
                   labelColor: Colors.white,
                   unselectedLabelColor: Colors.grey.shade700,
-                  labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                  labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
                   tabs: [
                     Tab(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.card_membership, size: 16),
+                          const Icon(Icons.card_membership, size: 14),
                           const SizedBox(width: 8),
                           Text('Abonnements (${clientsAsync.value?.length ?? 0})'),
                         ],
@@ -133,7 +135,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.receipt_long, size: 16),
+                          const Icon(Icons.receipt_long, size: 14),
                           const SizedBox(width: 8),
                           Text('Historique (${paymentHistoryAsync.value?.length ?? 0})'),
                         ],
@@ -143,7 +145,7 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.description_outlined, size: 16),
+                          const Icon(Icons.description_outlined, size: 14),
                           const SizedBox(width: 8),
                           Text('Factures (${invoicesAsync.value?.length ?? 0})'),
                         ],
@@ -703,7 +705,12 @@ class _PmeFinancesScreenState extends ConsumerState<PmeFinancesScreen> with Sing
       MapEntry('Échéance',
           inv.dueDate != null ? _dayFormat.format(inv.dueDate!) : 'Non renseignée'),
       if (inv.paymentMethod != null && inv.paymentMethod!.isNotEmpty)
-        MapEntry('Moyen de paiement', inv.paymentMethod!),
+        MapEntry('Moyen de paiement', switch (inv.paymentMethod) {
+          'orange_money' => 'Orange Money',
+          'mtn_momo' => 'MTN Mobile Money',
+          'cash' => 'Espèces',
+          _ => inv.paymentMethod!,
+        }),
     ]);
   }
 
