@@ -162,22 +162,29 @@ class MairieRepository {
       if (response.data['success'] == true && response.data['data'] != null) {
         final u = response.data['data'];
         final info = u['mairieInfo'] ?? {};
+        // Correctif V2 blocage 10 : l'identité affichée est celle du
+        // compte connecté (nom, téléphone, adresse), jamais une valeur
+        // en dur. Le nom de l'entité se construit depuis la commune du
+        // compte (« Mairie de Labé Centre »), pas depuis un autre compte.
+        final commune =
+            (info['commune'] ?? u['location']?['commune'] ?? 'Labé Centre').toString();
         return {
           'name': u['name'] ?? 'Responsable mairie',
           'email': u['email'],
           'phone': u['phone'],
-          'mairie_name': info['commune'] ?? 'Mairie de Labé Centre',
+          'mairie_name': 'Mairie de $commune',
           'address': u['location']?['address'] ?? 'Adresse non renseignée',
-          'commune': info['commune'] ?? u['location']?['commune'] ?? 'Labé Centre',
+          'commune': commune,
           'role_label': 'Compte Mairie',
         };
       }
     } catch (_) {}
+    // Secours neutre (aucune identité d'un autre compte ne doit fuiter ici).
     return {
       'name': 'Responsable mairie',
       'email': '',
-      'phone': '+224 ...',
-      'mairie_name': 'Mairie de Labé Centre',
+      'phone': 'Non renseigné',
+      'mairie_name': 'Mairie',
       'address': 'Adresse non renseignée',
       'commune': 'Labé Centre',
       'role_label': 'Compte Mairie',

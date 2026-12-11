@@ -122,13 +122,26 @@ class UsineRepositoryImpl implements UsineRepository {
 
   @override
   Future<List<Map<String, dynamic>>> getFactoryOrders(String factoryId) async {
-    try {
-      final response = await _apiClient.get('/api/factory/orders');
-      if (response.data['success'] == true && response.data['data'] != null) {
-        return List<Map<String, dynamic>>.from(response.data['data']);
+    // Correctif V2 blocage 9 : l'ancien code avalait toute erreur (catch
+    // -> []) et un seul élément non-map dans la liste vidait TOUTES les
+    // commandes (« Aucune commande reçue » jusqu'au redémarrage après un
+    // changement de statut). On parse désormais élément par élément et on
+    // laisse remonter l'erreur HTTP : l'écran garde alors la liste
+    // précédente au lieu d'afficher un faux vide.
+    final response = await _apiClient.get('/api/factory/orders');
+    if (response.data['success'] == true && response.data['data'] != null) {
+      final raw = response.data['data'] as List;
+      final orders = <Map<String, dynamic>>[];
+      for (final item in raw) {
+        if (item is Map<String, dynamic>) {
+          orders.add(item);
+        } else if (item is Map) {
+          orders.add(Map<String, dynamic>.from(item));
+        }
       }
-    } catch (_) {}
-    return [];
+      return orders;
+    }
+    throw Exception('Impossible de charger les commandes');
   }
 
   @override

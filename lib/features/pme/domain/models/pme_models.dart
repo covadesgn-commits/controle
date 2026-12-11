@@ -243,6 +243,58 @@ class PmePaymentHistoryItem {
   }
 }
 
+// ─── Facture PME ─────────────────────────────────────────────────────────────
+// Factures dérivées des abonnements (GET /api/pme/invoices, 200, 6 factures).
+// Correctif V2 blocage 14 : aucun écran « Factures » n'existait dans l'app.
+class PmeInvoice {
+  final String id;
+  final String reference;
+  final String? citoyenName;
+  final String? citizenPhone;
+  final double amount;
+  final String status;
+  final DateTime? issueDate;
+  final DateTime? dueDate;
+  final String? paymentMethod;
+
+  PmeInvoice({
+    required this.id,
+    required this.reference,
+    this.citoyenName,
+    this.citizenPhone,
+    required this.amount,
+    required this.status,
+    this.issueDate,
+    this.dueDate,
+    this.paymentMethod,
+  });
+
+  factory PmeInvoice.fromJson(Map<String, dynamic> json) {
+    String? citoyenName = json['citoyenName']?.toString();
+    final citizen = json['citizen'] ?? json['citoyen'];
+    if (citoyenName == null && citizen is Map) {
+      citoyenName = citizen['name']?.toString();
+    }
+    DateTime? parseDate(dynamic v) {
+      final s = v?.toString();
+      return s != null ? DateTime.tryParse(s) : null;
+    }
+
+    return PmeInvoice(
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      reference: (json['reference'] ?? json['invoiceNumber'] ?? '').toString(),
+      citoyenName: citoyenName,
+      citizenPhone:
+          (json['citizenPhone'] ?? (citizen is Map ? citizen['phone'] : null))?.toString(),
+      amount: (json['amount'] ?? json['montant'] as num?)?.toDouble() ?? 0.0,
+      status: (json['status'] ?? json['statut'] ?? 'pending').toString(),
+      issueDate: parseDate(json['issueDate'] ?? json['createdAt']),
+      dueDate: parseDate(json['dueDate'] ?? json['endDate']),
+      paymentMethod: json['paymentMethod']?.toString(),
+    );
+  }
+}
+
 // ─── Waste Report ────────────────────────────────────────────────────────────
 class WasteReport {
   final String id;

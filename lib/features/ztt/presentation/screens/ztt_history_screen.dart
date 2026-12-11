@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/ztt_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
+import '../../domain/models/ztt_report.dart';
 import 'package:intl/intl.dart';
 
 class ZttHistoryScreen extends ConsumerWidget {
@@ -132,10 +134,29 @@ class ZttHistoryScreen extends ConsumerWidget {
                           ),
                       ],
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-                    onTap: () {
-                      // Detail functionality
-                    },
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        // Correctif V2 (flux 36) : le badge reflète le vrai
+                        // statut de tri (sortingCompleted) au lieu du
+                        // « En attente » figé.
+                        color: report.sortingCompleted
+                            ? const Color(0xFFE8F5E9)
+                            : const Color(0xFFFFF3E0),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        FrenchLabels.zttEntryStatus(report.sortingCompleted),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: report.sortingCompleted
+                              ? const Color(0xFF2E7D32)
+                              : const Color(0xFFE65100),
+                        ),
+                      ),
+                    ),
+                    onTap: () => _showEntryDetail(context, report),
                   ),
                 );
               },
@@ -157,6 +178,49 @@ class ZttHistoryScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _showEntryDetail(BuildContext context, ZttReport report) {
+    final dateStr =
+        DateFormat('EEEE d MMMM y à HH:mm', 'fr_FR').format(report.date);
+    final details = report.selections
+        .map((s) => '${s.type}: ${s.weight} kg')
+        .join('\n');
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Tri — ${report.totalWeight} kg',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Statut : ${FrenchLabels.zttEntryStatus(report.sortingCompleted)}'),
+              const SizedBox(height: 8),
+              Text('Date : $dateStr'),
+              const SizedBox(height: 8),
+              Text('Usine destinataire : ${report.factoryName}'),
+              const SizedBox(height: 8),
+              Text('Lieu : ${report.locationName}'),
+              if (details.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                const Text('Matières triées :',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text(details),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fermer'),
+          ),
+        ],
       ),
     );
   }

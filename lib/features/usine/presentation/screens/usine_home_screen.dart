@@ -153,7 +153,14 @@ class UsineHomeScreen extends ConsumerWidget {
 
               statsAsync.when(
                 data: (stats) {
-                  final totalOrders = (stats['totalOrders'] ?? stats['total_purchases'] ?? 0) as num;
+                  // Correctif V2 blocage 9 : l'API /api/factory/stats ne
+                  // renvoie ni 'totalOrders' ni 'total_purchases' (elle
+                  // renvoie 'totalSold' = unités vendues, pas un nombre de
+                  // commandes) : le compteur restait à 0 alors que
+                  // /api/factory/orders retourne 10 commandes. La source
+                  // du compteur est donc la liste des commandes.
+                  final totalOrders = ordersAsync.valueOrNull?.length ??
+                      (stats['totalOrders'] ?? stats['total_purchases'] ?? 0) as num;
                   final totalRevenue = (stats['totalRevenue'] ?? stats['total_revenue'] ?? 0) as num;
                   final availableMaterials = (stats['availableMaterialsCount'] ?? stats['available_materials_count'] ?? 0) as num;
                   final totalProducts = (stats['totalProducts'] ?? stats['total_products'] ?? 0) as num;

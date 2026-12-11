@@ -53,6 +53,10 @@ final pmePaymentHistoryProvider = FutureProvider<List<PmePaymentHistoryItem>>((r
   return ref.watch(pmeRepositoryProvider).getPaymentHistory();
 });
 
+final pmeInvoicesProvider = FutureProvider<List<PmeInvoice>>((ref) async {
+  return ref.watch(pmeRepositoryProvider).getInvoices();
+});
+
 final pmeNotificationsProvider = StreamProvider<List<PmeNotification>>((ref) async* {
   // Blocage 4 — cache de session : lié au compte connecté.
   final sessionUser = ref.watch(currentUserProvider);

@@ -22,6 +22,7 @@ abstract class PmeRepository {
   Future<List<PmeCollector>> getCollectors();
   Future<PmeStats> getPmeStats();
   Future<List<PmePaymentHistoryItem>> getPaymentHistory();
+  Future<List<PmeInvoice>> getInvoices();
   Future<List<PmeNotification>> getNotifications();
   Future<void> updateReportStatus(String reportId, String status, {String? notes});
   Future<void> logout();

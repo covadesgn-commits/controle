@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
 import '../providers/mairie_providers.dart';
 
 class MairieSuiviScreen extends ConsumerStatefulWidget {
@@ -656,7 +657,9 @@ class _MairieSuiviScreenState extends ConsumerState<MairieSuiviScreen> {
   Widget _buildStatusBadge(String status) {
     Color bg;
     Color fg;
-    String label = status.toUpperCase();
+    // Correctif V2 : « RÉCUPÉRÉ_USINE » affiché tel quel (défaut =
+    // status.toUpperCase()). Libellé français désormais.
+    String label = FrenchLabels.status(status).toUpperCase();
 
     switch (status.toLowerCase()) {
       case 'reçu':

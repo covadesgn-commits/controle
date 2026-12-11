@@ -178,6 +178,22 @@ class NodePmeRepository implements PmeRepository {
   }
 
   @override
+  Future<List<PmeInvoice>> getInvoices() async {
+    // Correctif V2 blocage 14 : GET /api/pme/invoices répond 200 (6
+    // factures) mais n'était appelé nulle part dans l'app.
+    try {
+      final response = await _apiClient.get('/api/pme/invoices');
+      if (response.data['success'] == true && response.data['data'] != null) {
+        final list = response.data['data'] as List;
+        return list
+            .map((json) => PmeInvoice.fromJson(Map<String, dynamic>.from(json as Map)))
+            .toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  @override
   Future<List<PmeNotification>> getNotifications() async {
     try {
       final response = await _apiClient.get('/api/users/notifications');

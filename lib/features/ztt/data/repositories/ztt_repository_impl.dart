@@ -24,6 +24,19 @@ class ZttRepositoryImpl implements IZttRepository {
             weight: (d['quantity'] as num?)?.toDouble() ?? 0.0,
           )).toList();
 
+          // Correctif V2 (flux 36) : l'ancien code mettait
+          // factoryName: 'En attente' en dur pour TOUTES les entrées,
+          // d'où un badge « En attente » figé même sur les 9 entrées
+          // déjà triées (sortingCompleted=true côté API). On lit
+          // désormais le vrai statut et la vraie usine destinataire
+          // (targetFactory populée par l'API).
+          final targetFactory = json['targetFactory'];
+          final factoryName = targetFactory is Map
+              ? (targetFactory['factoryInfo']?['factoryName'] ??
+                      targetFactory['name'] ??
+                      'Usine')
+                  .toString()
+              : 'Non assignée';
           return ZttReport(
             id: (json['_id'] ?? json['id'] ?? '').toString(),
             date: DateTime.tryParse(json['receivedDate']?.toString() ?? '') ?? DateTime.now(),
@@ -31,9 +44,10 @@ class ZttRepositoryImpl implements IZttRepository {
             selections: selections,
             locationName: json['notes']?.toString() ?? 'Zone de Transit',
             location: const LatLng(0, 0),
-            factoryId: '',
-            factoryName: 'En attente',
+            factoryId: (targetFactory is Map ? (targetFactory['_id'] ?? targetFactory['id'] ?? '') : '').toString(),
+            factoryName: factoryName,
             zttId: (json['ztt'] ?? '').toString(),
+            sortingCompleted: json['sortingCompleted'] == true,
           );
         }).toList();
       }

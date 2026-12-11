@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/french_labels.dart';
 import '../../../../shared/widgets/notification_badge_icon.dart';
 import '../../domain/models/pme_models.dart';
 import '../providers/pme_providers.dart';
@@ -848,7 +849,9 @@ class _PmeHomeScreenState extends ConsumerState<PmeHomeScreen> {
   Widget _buildStatusPill(String status) {
     Color bg;
     Color fg;
-    String label = status.toUpperCase();
+    // Correctif V2 : « RÉCUPÉRÉ_USINE » affiché tel quel sur l'accueil
+    // (défaut = status.toUpperCase()). Libellé français désormais.
+    String label = FrenchLabels.status(status).toUpperCase();
 
     switch (status.toLowerCase()) {
       case 'reçu':
