@@ -1,12 +1,15 @@
 import '../entities/app_user.dart';
 
-class OtpVerificationResult {
+/// Résultat d'une inscription : les comptes actifs sont connectés
+/// immédiatement (token présent), les PME/ZTT attendent la validation
+/// de la Mairie (pendingValidation, pas de token).
+class SignUpResult {
   final AppUser? user;
   final String? token;
   final bool pendingValidation;
   final String message;
 
-  const OtpVerificationResult({
+  const SignUpResult({
     this.user,
     this.token,
     this.pendingValidation = false,
@@ -15,7 +18,7 @@ class OtpVerificationResult {
 }
 
 abstract class AuthRepository {
-  Future<AppUser?> signUp({
+  Future<SignUpResult> signUp({
     required String email,
     required String password,
     Map<String, dynamic>? metadata,
@@ -24,21 +27,6 @@ abstract class AuthRepository {
   Future<AppUser?> signIn({
     required String email,
     required String password,
-  });
-
-  Future<OtpVerificationResult> verifyOtp({
-    required String phone,
-    required String otp,
-  });
-
-  Future<String> resendOtp({required String phone});
-
-  Future<String> forgotPassword({required String phone});
-
-  Future<String> resetPassword({
-    required String phone,
-    required String otp,
-    required String newPassword,
   });
 
   /// Met à jour le profil de l'utilisateur connecté (nom, email, localisation).

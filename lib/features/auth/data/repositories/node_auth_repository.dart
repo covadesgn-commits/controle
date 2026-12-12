@@ -58,7 +58,7 @@ class NodeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AppUser?> signUp({
+  Future<SignUpResult> signUp({
     required String email,
     required String password,
     Map<String, dynamic>? metadata,
@@ -93,10 +93,41 @@ class NodeAuthRepository implements AuthRepository {
 
     final response = await _apiClient.post('/api/auth/register', data: payload);
     if (response.data['success'] == true) {
-      // Pas de connexion automatique : le compte vient d'être créé mais il
-      // n'est pas encore actif tant que le numéro n'a pas été vérifié par
-      // le code OTP. L'écran d'inscription redirige vers /verify-otp.
-      return null;
+      final data = (response.data['data'] as Map?)?.cast<String, dynamic>() ?? {};
+      final token = data['token']?.toString();
+      final pendingValidation = data['pendingValidation'] == true;
+      final rawUser = data['user'];
+      AppUser? user = rawUser is Map
+          ? AppUser.fromJson(Map<String, dynamic>.from(rawUser))
+          : null;
+
+      // Compte actif : connexion immédiate, sans vérification par SMS.
+      // PME/ZTT : pas de token, en attente de validation par la Mairie.
+      if (token != null && token.isNotEmpty && !pendingValidation) {
+        await TokenStorageService.saveToken(token);
+        try {
+          final meResponse = await _apiClient.get('/api/auth/me');
+          if (meResponse.data['success'] == true && meResponse.data['data'] != null) {
+            user = AppUser.fromJson(Map<String, dynamic>.from(meResponse.data['data'] as Map));
+          }
+        } catch (_) {}
+
+        if (user != null) {
+          _currentUser = user;
+          await TokenStorageService.saveUserData(jsonEncode(_currentUser!.toJson()));
+          _authStateController.add(_currentUser);
+          // Ré-authentification temps réel (voir signIn).
+          RealtimeNotificationService().disconnect();
+          unawaited(RealtimeNotificationService().connect(token: token));
+        }
+      }
+
+      return SignUpResult(
+        user: user,
+        token: token,
+        pendingValidation: pendingValidation,
+        message: data['message']?.toString() ?? '',
+      );
     }
     throw Exception(response.data['message'] ?? 'Erreur d\'inscription');
   }
@@ -134,106 +165,6 @@ class NodeAuthRepository implements AuthRepository {
       return _currentUser;
     }
     throw Exception(response.data['message'] ?? 'Échec de connexion');
-  }
-
-  @override
-  Future<String> forgotPassword({required String phone}) async {
-    final response = await _apiClient.post('/api/auth/forgot-password', data: {
-      'phone': phone.trim(),
-    });
-
-    if (response.data['success'] == true) {
-      final data = (response.data['data'] as Map?)?.cast<String, dynamic>() ?? {};
-      return data['message']?.toString() ??
-          'Un code de réinitialisation a été envoyé par SMS.';
-    }
-
-    throw Exception(
-        response.data['message'] ?? 'Impossible d\'envoyer le code de réinitialisation.');
-  }
-
-  @override
-  Future<String> resetPassword({
-    required String phone,
-    required String otp,
-    required String newPassword,
-  }) async {
-    final response = await _apiClient.post('/api/auth/reset-password', data: {
-      'phone': phone.trim(),
-      'otp': otp.trim(),
-      'newPassword': newPassword,
-    });
-
-    if (response.data['success'] == true) {
-      final data = (response.data['data'] as Map?)?.cast<String, dynamic>() ?? {};
-      return data['message']?.toString() ??
-          'Mot de passe réinitialisé avec succès.';
-    }
-
-    throw Exception(response.data['message'] ?? 'Code invalide ou expiré.');
-  }
-
-  @override
-  Future<OtpVerificationResult> verifyOtp({
-    required String phone,
-    required String otp,
-  }) async {
-    final response = await _apiClient.post('/api/auth/verify-otp', data: {
-      'phone': phone.trim(),
-      'otp': otp.trim(),
-    });
-
-    if (response.data['success'] == true) {
-      final data = (response.data['data'] as Map?)?.cast<String, dynamic>() ?? {};
-      final token = data['token']?.toString();
-      final pendingValidation = data['pendingValidation'] == true;
-      final rawUser = data['user'];
-      AppUser? user = rawUser is Map
-          ? AppUser.fromJson(Map<String, dynamic>.from(rawUser))
-          : null;
-
-      if (token != null && token.isNotEmpty && !pendingValidation) {
-        await TokenStorageService.saveToken(token);
-        try {
-          final meResponse = await _apiClient.get('/api/auth/me');
-          if (meResponse.data['success'] == true && meResponse.data['data'] != null) {
-            user = AppUser.fromJson(Map<String, dynamic>.from(meResponse.data['data'] as Map));
-          }
-        } catch (_) {}
-
-        if (user != null) {
-          _currentUser = user;
-          await TokenStorageService.saveUserData(jsonEncode(_currentUser!.toJson()));
-          _authStateController.add(_currentUser);
-          // Blocage 5 — ré-authentification temps réel (voir signIn).
-          RealtimeNotificationService().disconnect();
-          unawaited(RealtimeNotificationService().connect(token: token));
-        }
-      }
-
-      return OtpVerificationResult(
-        user: user,
-        token: token,
-        pendingValidation: pendingValidation,
-        message: data['message']?.toString() ?? 'Numéro vérifié avec succès.',
-      );
-    }
-
-    throw Exception(response.data['message'] ?? 'Code OTP invalide ou expiré.');
-  }
-
-  @override
-  Future<String> resendOtp({required String phone}) async {
-    final response = await _apiClient.post('/api/auth/resend-otp', data: {
-      'phone': phone.trim(),
-    });
-
-    if (response.data['success'] == true) {
-      final data = (response.data['data'] as Map?)?.cast<String, dynamic>() ?? {};
-      return data['message']?.toString() ?? 'Un nouveau code OTP a été envoyé.';
-    }
-
-    throw Exception(response.data['message'] ?? 'Impossible de renvoyer le code OTP.');
   }
 
   @override

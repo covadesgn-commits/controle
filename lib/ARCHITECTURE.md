@@ -66,13 +66,13 @@ features/X/
 ```
 auth/
 ├── domain/repositories/auth_repository.dart          → Interface AuthRepository
-├── data/repositories/node_auth_repository.dart       → Impl. REST API (signIn, signUp, OTP)
+├── data/repositories/node_auth_repository.dart       → Impl. REST API (signIn, signUp)
 └── presentation/
     ├── providers/auth_providers.dart                  → Riverpod providers (authRepositoryProvider, authStateProvider)
     └── screens/
         ├── splash_screen.dart         → Écran de démarrage
         ├── profile_selection_screen.dart → Choix du profil (Citoyen, PME, etc.)
-        ├── login_screen.dart          → Connexion (email/téléphone/nom + mot de passe / OTP)
+        ├── login_screen.dart          → Connexion (email/téléphone/nom + mot de passe)
         ├── register_screen.dart       → Inscription multi-rôle
         └── success_screen.dart        → Confirmation d'inscription
 ```

@@ -9,6 +9,8 @@ import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../../../core/constants/guinea_geography.dart';
+import '../../../../core/providers/notifications_provider.dart';
+import '../../../citoyen/presentation/providers/citoyen_providers.dart';
 import '../providers/auth_providers.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -198,7 +200,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         if (_latitude != null && _longitude != null) 'location_coordinates_lng': _longitude,
       };
 
-      await authRepository.signUp(
+      final result = await authRepository.signUp(
         email: emailGenerated,
         password: _passwordController.text.trim(),
         metadata: metadata,
@@ -207,7 +209,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (mounted) {
         _clearFields();
 
-        if (widget.role == 'pme') {
+        if (result.pendingValidation || widget.role == 'pme' || widget.role == 'ztt') {
+          final isZtt = widget.role == 'ztt';
           await showDialog(
             context: context,
             barrierDismissible: false,
@@ -221,7 +224,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ],
               ),
               content: Text(
-                'Votre dossier d\'inscription PME a été transmis avec succès à la Mairie de $_selectedCommune.\n\nVotre compte reste en attente de validation par les services municipaux. Vous pourrez vous connecter dès validation de votre agrément.',
+                isZtt
+                    ? 'Votre dossier d\'inscription ZTT a été transmis avec succès à la Mairie de $_selectedCommune.\n\nVotre compte reste en attente de validation par les services municipaux. Vous pourrez vous connecter dès validation de votre centre de tri.'
+                    : 'Votre dossier d\'inscription PME a été transmis avec succès à la Mairie de $_selectedCommune.\n\nVotre compte reste en attente de validation par les services municipaux. Vous pourrez vous connecter dès validation de votre agrément.',
                 style: const TextStyle(fontSize: 14, height: 1.4),
               ),
               actions: [
@@ -237,16 +242,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           );
         } else {
-          // Le compte est créé mais pas encore actif : il faut d'abord
-          // vérifier le numéro avec le code OTP envoyé par SMS.
+          // Compte actif : entrée directe dans l'app, sans code SMS.
+          ref.invalidate(userNotificationsProvider);
+          ref.invalidate(userProfileProvider);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Inscription réussie ! Saisissez le code OTP envoyé par SMS.'),
+              content: Text('Inscription réussie. Bienvenue sur CoVaDeS !'),
               backgroundColor: AppColors.primary,
               behavior: SnackBarBehavior.floating,
             ),
           );
-          context.go('/verify-otp?phone=${Uri.encodeComponent(phoneClean)}');
+          context.go('/');
         }
       }
     } catch (e) {

@@ -110,7 +110,7 @@ final activePMESubscriptionProvider = FutureProvider<String?>((ref) async {
 
 final userProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   // Blocage 4 — cache de session : c'est ce provider qui affichait
-  // « Bienvenue Aïssatou Diallo » après l'OTP d'un nouveau compte.
+  // « Bienvenue Aïssatou Diallo » après l'inscription d'un nouveau compte.
   final sessionUser = ref.watch(currentUserProvider);
   if (sessionUser == null && !TokenStorageService.isLoggedIn) return null;
   final repository = ref.watch(citoyenRepositoryProvider);
