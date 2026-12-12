@@ -32,7 +32,13 @@ class _AppBootstrapState extends State<AppBootstrap> {
   late final Future<void> _bootstrapFuture = _bootstrap();
 
   Future<void> _bootstrap() async {
-    await dotenv.load(fileName: ".env");
+    try {
+      await dotenv.load(fileName: ".env");
+    } on EmptyEnvFileError {
+      // Sans URL embarquée, ApiConfig utilisera le repli de production en release.
+    } on FileNotFoundError {
+      // Idem si le fichier .env est absent du build.
+    }
     await TokenStorageService.init();
     // Session expirée (401) -> retour au login avec un message.
     ApiClient.onUnauthorized = () {
