@@ -15,15 +15,11 @@ class ApiClient {
   static void Function()? onUnauthorized;
 
   /// Les 401 sur ces routes sont des erreurs de saisie (mauvais mot de
-  /// passe, OTP expiré...), pas une session expirée : pas de redirection
+  /// passe...), pas une session expirée : pas de redirection
   /// vers /login, pour que l'écran affiche son propre message d'erreur.
   static const _authPaths = [
     '/api/auth/login',
     '/api/auth/register',
-    '/api/auth/verify-otp',
-    '/api/auth/resend-otp',
-    '/api/auth/forgot-password',
-    '/api/auth/reset-password',
   ];
 
   bool _handlingUnauthorized = false;

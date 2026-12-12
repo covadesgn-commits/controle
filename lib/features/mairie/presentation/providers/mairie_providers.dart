@@ -71,7 +71,7 @@ final mairieProfileProvider = FutureProvider<Map<String, dynamic>?>((ref) async 
   // l'accueil et le profil affichaient toujours le premier compte
   // (« Mairie de Labé Centre / +224621110001 / Hôtel de Ville »). En
   // dépendant du compte connecté, tout changement de compte (login,
-  // logout, vérification OTP) recalcule le profil via /api/auth/me.
+  // logout, inscription) recalcule le profil via /api/auth/me.
   final sessionUser = ref.watch(currentUserProvider);
   if (sessionUser == null && !TokenStorageService.isLoggedIn) return null;
   final repository = ref.watch(mairieRepositoryProvider);
