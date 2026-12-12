@@ -2,21 +2,18 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-enum AppEnvironment {
-  emulator,
-  localNetwork,
-  publicRemote,
-}
+enum AppEnvironment { emulator, localNetwork, publicRemote }
 
 class ApiConfig {
   // 📍 Adresse IP locale de votre machine réseau (Wi-Fi)
   static const String localNetworkIp = '192.168.1.113';
-  
+
   // 🔌 Port du serveur backend Node.js
   static const int defaultPort = 5000;
 
   // 🌐 URL par défaut du serveur distant ou Ngrok (si applicable)
-  static const String publicRemoteUrl = 'https://covades-api.onrender.com';
+  static const String publicRemoteUrl =
+      'https://covades-backend-1.onrender.com';
 
   /// Détermine automatiquement l'URL de base optimale selon le contexte
   static String get baseUrl {
@@ -32,7 +29,12 @@ class ApiConfig {
       return envUrl;
     }
 
-    // 3. Basculement automatique selon la plateforme et l'appareil
+    // 3. En release, ne jamais retomber sur une adresse locale de développement.
+    if (kReleaseMode) {
+      return publicRemoteUrl;
+    }
+
+    // 4. Basculement automatique selon la plateforme et l'appareil (debug/profile)
     if (kIsWeb) {
       return 'http://localhost:$defaultPort';
     }
@@ -47,7 +49,11 @@ class ApiConfig {
   }
 
   /// Permet de basculer facilement l'URL dynamiquement
-  static String getUrlForEnvironment(AppEnvironment env, {String? customIp, String? customUrl}) {
+  static String getUrlForEnvironment(
+    AppEnvironment env, {
+    String? customIp,
+    String? customUrl,
+  }) {
     switch (env) {
       case AppEnvironment.emulator:
         return 'http://10.0.2.2:$defaultPort';
