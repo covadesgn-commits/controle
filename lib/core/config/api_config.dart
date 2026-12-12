@@ -24,7 +24,7 @@ class ApiConfig {
     }
 
     // 2. Priorité aux variables d'environnement (.env)
-    final envUrl = dotenv.env['BACKEND_URL'];
+    final envUrl = dotenv.isInitialized ? dotenv.env['BACKEND_URL'] : null;
     if (envUrl != null && envUrl.isNotEmpty) {
       return envUrl;
     }
